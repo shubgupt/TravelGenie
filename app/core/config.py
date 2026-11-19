@@ -49,10 +49,10 @@ class Settings(BaseSettings):
     top_k_memories: int = Field(default=3)
     cache_ttl_seconds: int = Field(default=3600)
 
-    sv_api_base: str = Field(default="http://10.0.10.70:8000/v1")
+    sv_api_base: str = Field(default="http://localhost:8000/v1")
     sv_model: str = Field(default="openai/gpt-oss-20b")
     sv_strong_model: str = Field(default="openai/gpt-oss-120b")
-    sv_api_key: str = Field(default="sv-openai-api-key")
+    sv_api_key: str = Field(default="mock-api-key")
 
 
 def _load_yaml_config(config_path: Path) -> dict[str, Any]:
@@ -108,8 +108,8 @@ def get_settings() -> Settings:
         max_history_turns=agt_sec.get("max_history_turns", 15),
         top_k_memories=agt_sec.get("top_k_memories", 3),
         cache_ttl_seconds=agt_sec.get("cache_ttl_seconds", 3600),
-        sv_api_base=llm_sec.get("api_base", "http://10.0.10.70:8000/v1"),
+        sv_api_base=llm_sec.get("api_base", "http://localhost:8000/v1"),
         sv_model=llm_sec.get("model", "openai/gpt-oss-20b"),
         sv_strong_model=llm_sec.get("strong_model", "openai/gpt-oss-120b"),
-        sv_api_key=llm_sec.get("api_key", "sv-openai-api-key"),
+        sv_api_key=llm_sec.get("api_key", "mock-api-key"),
     )

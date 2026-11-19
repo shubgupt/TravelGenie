@@ -18,16 +18,16 @@ from app.agent.llm_client import LLMClient
 async def test_llm_client_initialization() -> None:
     """Verifies that LLMClient reads hosted endpoint configurations properly."""
     client = LLMClient(
-        base_url="http://10.0.10.70:8000/v1",
+        base_url="http://mock-llm-server:8000/v1",
         model_name="openai/gpt-oss-20b",
         strong_model_name="openai/gpt-oss-120b",
-        api_key="sv-openai-api-key",
+        api_key="mock-api-key",
     )
 
-    assert client.base_url == "http://10.0.10.70:8000/v1"
+    assert client.base_url == "http://mock-llm-server:8000/v1"
     assert client.model_name == "openai/gpt-oss-20b"
     assert client.strong_model_name == "openai/gpt-oss-120b"
-    assert client.api_key == "sv-openai-api-key"
+    assert client.api_key == "mock-api-key"
 
 
 @pytest.mark.asyncio

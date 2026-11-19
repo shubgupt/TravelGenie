@@ -41,10 +41,17 @@ class LLMClient:
         self.model_name = model_name or os.getenv("SV_MODEL") or settings.sv_model
         self.strong_model_name = strong_model_name or os.getenv("SV_STRONG_MODEL") or settings.sv_strong_model
         self.api_key = api_key or os.getenv("SV_API_KEY") or settings.sv_api_key
+        masked_url = self._mask_endpoint(self.base_url)
         logger.info(
-            f"Configured LLMClient -> Base: {self.base_url} | "
-            f"Task: {self.model_name} | Strong: {self.strong_model_name}"
+            f"Configured LLMClient -> Base: {masked_url} | Task: {self.model_name} | Strong: {self.strong_model_name}"
         )
+
+    @staticmethod
+    def _mask_endpoint(url: str) -> str:
+        """Obfuscates host and IP details in endpoint URLs for secure logging."""
+        import re
+
+        return re.sub(r"://([^/:]+)", r"://***masked***", url)
 
     async def generate_response(
         self,
