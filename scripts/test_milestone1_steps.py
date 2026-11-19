@@ -19,12 +19,12 @@ _PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(_PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(_PROJECT_ROOT))
 
-from app.agent.llm_client import LLMClient
-from app.agent.tools import get_live_weather, search_romantic_lodging
-from app.cache.tool_cache import clear_tool_cache
-from app.core.logger import logger
-from app.memory.models import MemoryRecord
-from app.memory.sqlite_memory import AsyncVectorMemory
+from app.agent.llm_client import LLMClient  # noqa: E402
+from app.agent.tools import get_live_weather, search_romantic_lodging  # noqa: E402
+from app.cache.tool_cache import clear_tool_cache  # noqa: E402
+from app.core.logger import logger  # noqa: E402
+from app.memory.models import MemoryRecord  # noqa: E402
+from app.memory.sqlite_memory import AsyncVectorMemory  # noqa: E402
 
 
 async def test_step3_memory_recall() -> None:
@@ -89,7 +89,7 @@ def test_step4_tool_caching() -> None:
     hotels_turn2 = search_romantic_lodging("Napa Valley")
     weather_turn2 = get_live_weather(38.2975, -122.2869)
     duration_turn2 = (time.perf_counter() - t1) * 1000
-    logger.info(f"Turn 2 duration: {duration_turn2:.2f} ms")
+    logger.info(f"Turn 2 duration: {duration_turn2:.2f} ms (Weather: {weather_turn2})")
 
     speedup = duration_turn1 / max(duration_turn2, 0.001)
     logger.info(f"Cache speedup factor: {speedup:.1f}x faster!")
