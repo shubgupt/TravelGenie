@@ -219,7 +219,7 @@ uv run mypy app/
 # 4. Execute Spec-Driven Regression & Unit Tests
 uv run pytest tests/
 
-# 5. Security AST Vulnerability Scan
-uv run bandit -r app/ -ll -q
+# 5. Security AST Vulnerability Scan (using ephemeral isolated runner)
+uvx bandit -r app/ -ll -q
 ```
 *(If any gate fails, resolve the issue locally first. Never rely on CI to catch foreseeable lint or typing errors.)*
