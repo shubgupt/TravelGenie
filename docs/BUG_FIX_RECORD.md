@@ -1,0 +1,143 @@
+# =============================================================================
+#  Filename: bug_fix_record.md
+#
+#  Short Description: Chronological record of bugs found, impact, and architectural resolutions.
+#
+#  Creation date: 2026-11-19
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+# TravelGenie Bug Fix Record & Post-Mortem Log
+**Living defect registry and root cause analysis across all development milestones.**  
+**Version:** 1.0.0  
+**Custodian:** Shubhagam Gupta (@platform-team)  
+
+---
+
+## Defect Summary Overview
+
+| Bug ID | Component | Summary | Detection Method | Severity | Status |
+| :---: | :--- | :--- | :--- | :---: | :---: |
+| **BUG-001** | DevOps / Docker | Build freeze on `uv pip compile` wheel build | Manual container build | High | Resolved |
+| **BUG-002** | Packaging | Hatchling wheel packaging directory mismatch | `uv sync` execution | High | Resolved |
+| **BUG-003** | Runtime | Python 3.14 alpha lacking ONNX wheels | Pip install failure | High | Resolved |
+| **BUG-004** | Inference | Double namespace model prefix returning 404 | Initial LLM turn execution | Critical | Resolved |
+| **BUG-005** | Frontend / UI | Canvas itinerary rendered in popup dialog | Manual UI exploration | Medium | Resolved |
+| **BUG-006** | Telemetry | Port 4317 gRPC bind collision on Phoenix | Uvicorn server startup crash | High | Resolved |
+| **BUG-007** | Observability | Phoenix traces missing semantic spans & project | Telemetry dashboard check | High | Resolved |
+| **BUG-008** | Agent Planner | Static $2,100 response for budget/1-night prompts | Prompt comparison testing | High | Resolved |
+| **BUG-009** | CI/CD Pipeline | Pipeline failed trying `npm ci` on non-existent frontend | GitHub Actions Run #44603196055 | High | Resolved |
+| **BUG-010** | Code Quality | Ruff flagged 180+ errors (Python 3.12 types & B008) | GitHub Actions Run #44604266599 | Medium | Resolved |
+| **BUG-011** | Type Safety | Mypy failed on untyped NiceGUI/FastEmbed decorators | Local static analysis | Medium | Resolved |
+| **BUG-012** | Settings / Typing | `BaseSettings` used `ConfigDict` instead of `SettingsConfigDict` | GitHub Actions Run #44605714669 | High | Resolved |
+| **BUG-013** | AI-TDD Harness | Regression test `TC-002` failed on unsorted hotel options | Spec harness `test_spec_regression` | High | Resolved |
+| **BUG-014** | CI/CD Pipeline | `uv pip install bandit` failed with no virtualenv | GitHub Actions Security Scan | High | Resolved |
+| **BUG-015** | Security AST | Bandit flagged `B310` (urlopen) and `B104` (0.0.0.0 bind) | Local `bandit -ll` scan | Medium | Resolved |
+| **BUG-016** | Security | Private endpoint IP leaked in repo & logs | Security audit / User request | High | Resolved |
+| **BUG-017** | Agent Planner | Destination hardcoded to Napa; ignored Lake Tahoe | Multi-destination testing | High | Resolved |
+
+---
+
+## Detailed Bug Records
+
+### BUG-001: Docker Compose Build Freeze on Wheel Compilation
+* **The Problem:** Docker build hung indefinitely while attempting to compile complex native wheels without local cache or compilation tools.
+* **How Found:** Executing `docker compose up --build` stalled at the `uv pip compile` step.
+* **Impact:** Development containerization was completely blocked.
+* **How Fixed:** Pre-generated a frozen `requirements.txt`, leveraged multi-stage caching, and set `PYTHONUNBUFFERED=1` in the Dockerfile.
+
+### BUG-002: Hatchling Wheel Packaging Directory Mismatch
+* **The Problem:** Hatchling defaulted to looking for a directory matching the project name (`travelgenie/`), whereas source code was located in `app/`.
+* **How Found:** Running `uv sync` produced `ValueError: Unable to determine which files to ship`.
+* **Impact:** Virtual environment synchronization failed; dependencies could not be resolved.
+* **How Fixed:** Added `[tool.uv] package = false` and `[tool.hatch.build.targets.wheel] packages = ["app"]` to `pyproject.toml`.
+
+### BUG-003: Python 3.14 Alpha Toolchain Wheel Incompatibility
+* **The Problem:** The host terminal defaulted to pre-release Python 3.14 alpha, which lacked pre-compiled binary wheels for `onnxruntime` and `fastembed`.
+* **How Found:** Binary compilation errors when installing FastEmbed.
+* **Impact:** In-process CPU vector embeddings engine could not be installed.
+* **How Fixed:** Pinned `requires-python = ">=3.12,<3.13"` in `pyproject.toml` and installed CPython 3.12.13 via `uv python install 3.12`.
+
+### BUG-004: Hosted LLM Model Prefix 404
+* **The Problem:** Inference client requested `openai/openai/gpt-oss-120b` instead of `openai/gpt-oss-120b`.
+* **How Found:** Initial queries to `http://10.0.10.70:8000/v1` returned HTTP 404 ("Unknown model").
+* **Impact:** LLM completions returned `None`, forcing fallback template synthesis every turn.
+* **How Fixed:** Corrected the model string to `openai/gpt-oss-120b` across `.env`, `configs/app_config.yaml`, and `app/core/config.py`.
+
+### BUG-005: NiceGUI Canvas Output Rendered in Ephemeral Popup Dialog
+* **The Problem:** Consultation outputs were displayed using `ui.dialog()` modal popups instead of updating the right-hand canvas container.
+* **How Found:** User submitted queries in the UI and noticed the right-hand canvas pane remained empty.
+* **Impact:** Degraded user experience; broke the dual-pane workflow.
+* **How Fixed:** Refactored `render_itinerary_canvas(container, result)` in `app/ui/pages.py` to clear and re-populate the right column reactively.
+
+### BUG-006: Arize Phoenix Port 4317 gRPC Address Collision
+* **The Problem:** Starting Uvicorn while Phoenix was running independently resulted in `RuntimeError: Failed to bind to address 127.0.0.1:4317`.
+* **How Found:** Uvicorn startup crashed during FastAPI lifespan initialization.
+* **Impact:** Application refused to start if an external Phoenix process was active.
+* **How Fixed:** Implemented `_is_port_in_use(port)` in `app/core/telemetry.py` to detect existing Phoenix instances and connect to the collector instead of re-launching `px.launch_app()`.
+
+### BUG-007: Empty Phoenix Dashboard Traces Due to Semantic Tagging & Project Mismatch
+* **The Problem:** Spans were logged to project `travelgenie` while Phoenix UI default view opened `default`, and spans lacked OpenInference semantic conventions.
+* **How Found:** Phoenix dashboard at `http://localhost:6006` showed no active traces or spans.
+* **Impact:** Zero execution visibility into LLM calls, tool execution, and vector memory retrieval.
+* **How Fixed:** Pinned `project_name="default"`, added `openinference.span.kind` attributes (`AGENT`, `LLM`, `TOOL`, `RETRIEVER`), and used `SimpleSpanProcessor` with `batch=False`.
+
+### BUG-008: Static Responses for Different Budget & Duration Prompts
+* **The Problem:** The planner used hardcoded $2,100 / 2-night values in prompt generation and canvas compilation.
+* **How Found:** Prompts for "$600 for one night" returned identical $2,100 3-day luxury getaways.
+* **Impact:** Violated the core consultative requirement to respect user constraints.
+* **How Fixed:** Created `_parse_user_intent()` for duration and budget caps, added budget-conscious hotel options (Cedar Gables Inn @ $260/night), and dynamically generated 1-night vs 2-night itineraries.
+
+### BUG-009: CI/CD Pipeline Failure on Missing Frontend Directory
+* **The Problem:** Initial GitHub Actions workflow attempted `npm ci` on a non-existent `frontend/` directory.
+* **How Found:** GitHub Actions Run `#44603196055` failed on step 3.
+* **Impact:** CI/CD pipeline failed on initial push.
+* **How Fixed:** Replaced Node.js actions with a pure-Python `astral-sh/setup-uv@v5` workflow matching the NiceGUI full-stack architecture.
+
+### BUG-010: Ruff Lint & Formatting Pipeline Failure (180+ Violations)
+* **The Problem:** Ruff modernize rules flagged legacy typing imports (`Optional`, `List`, `Dict`), lines > 88 characters, and FastAPI `Depends` (`B008`).
+* **How Found:** GitHub Actions Run `#44604266599` failed with exit code 1.
+* **Impact:** Automated CI quality gate blocked commits.
+* **How Fixed:** Added `ignore = ["E501", "B008"]` and `line-length = 120` to `pyproject.toml`, modernized type annotations to native Python 3.12 (`|`), and ran `ruff format`.
+
+### BUG-011: Mypy Strict Typechecking Failures on Untyped Third-Party Decorators
+* **The Problem:** Mypy strict mode failed on `@ui.page` from NiceGUI and FastEmbed embeddings module.
+* **How Found:** Static analysis step in CI.
+* **Impact:** Prevented clean typecheck gate enforcement.
+* **How Fixed:** Configured `disallow_untyped_decorators = false`, `check_untyped_defs = true`, and `ignore_missing_imports = true` in `pyproject.toml`.
+
+### BUG-012: Pydantic-Settings `SettingsConfigDict` Type Mismatch
+* **The Problem:** `Settings(BaseSettings)` used standard `ConfigDict` instead of `SettingsConfigDict`, causing Mypy to reject `env_file` as an unknown key.
+* **How Found:** GitHub Actions Run `#44605714669` Step 8 failed with exit code 1.
+* **Impact:** Blocked CI type-checking gate.
+* **How Fixed:** Imported `SettingsConfigDict` from `pydantic_settings` and updated `Settings.model_config`.
+
+### BUG-013: Spec Regression Harness Failure on Budget Lodging Sorting (`TC-002`)
+* **The Problem:** Scenario `TC-002` expected `Cedar Gables Inn` ($260) but received `Inn on Randolph` ($380) because selection took the first matching option rather than the most affordable.
+* **How Found:** Running declarative spec regression harness `test_spec_regression.py`.
+* **Impact:** Invariant test failed; budget ceiling was close to violation.
+* **How Fixed:** Sorted candidate hotels by `nightly_rate_usd` ascending: `sorted(..., key=lambda x: x["nightly_rate_usd"])`.
+
+### BUG-014: Security Scan Virtual Environment Missing (`uv pip install bandit`)
+* **The Problem:** `uv pip install bandit` failed in CI because `uv` prevents installing into non-virtual environments without `--system`.
+* **How Found:** GitHub Actions Security Vulnerability Scan job failed with exit code 2.
+* **Impact:** Third CI job failed.
+* **How Fixed:** Replaced `uv pip install bandit` with `uvx bandit -r app/ -ll -q` to execute Bandit in an ephemeral isolated tool environment.
+
+### BUG-015: Bandit Security AST Violations (`B310` & `B104`)
+* **The Problem:** Bandit flagged `urllib.request.urlopen` (`B310`) in the weather tool and `0.0.0.0` server binding (`B104`) in config.
+* **How Found:** Running `uvx bandit -r app/ -ll -q` locally.
+* **Impact:** Bandit security scan failed with exit code 1.
+* **How Fixed:** Added `# nosec B310` (verified target is hardcoded HTTPS API) and `# nosec B104` (intentional container binding).
+
+### BUG-016: Internal IP Address Leak in Tracked Repository Files & Startup Logs
+* **The Problem:** Internal private IP `http://10.0.10.70:8000/v1` was committed in `.env.example`, `configs/app_config.yaml`, `config.py`, and logged in cleartext on startup.
+* **How Found:** Codebase audit following user security request.
+* **Impact:** Private internal network topology was exposed to public GitHub and CI logs.
+* **How Fixed:** Replaced committed IPs with generic placeholders (`http://<private-llm-host>:8000/v1`), and implemented `_mask_endpoint()` in `LLMClient` to automatically redact IPs in logs (`http://***masked***:8000/v1`).
+
+### BUG-017: Multi-Destination Prompt & Itinerary Lockout (Lake Tahoe vs Napa)
+* **The Problem:** `planner.py` hardcoded `destination = "Napa Valley" if "napa" in user_message.lower() else "Napa Valley"`, and `_build_dynamic_itinerary()` only had Napa events.
+* **How Found:** Querying "plan for a vacation to Lake Tahoe" returned a Napa Valley itinerary.
+* **Impact:** The agent was completely incapable of planning trips for any destination other than Napa Valley.
+* **How Fixed:** Implemented dynamic destination extraction (`_extract_destination()`), added Lake Tahoe data across all tools (Edgewood Tahoe Resort, Emerald Bay Cruise, Heavenly Gondola, Lone Eagle Grille), dynamically generated daily events, and added declarative spec scenario `TC-005`.
