@@ -101,8 +101,5 @@ jobs:
       - name: Set up Python ${{ env.PYTHON_VERSION }}
         run: uv python install ${{ env.PYTHON_VERSION }}
 
-      - name: Install Bandit
-        run: uv pip install bandit
-
-      - name: Run Bandit (Python Security AST)
-        run: uv run bandit -r app/ -ll -q
+      - name: Run Bandit Security AST Scan
+        run: uvx bandit -r app/ -ll -q

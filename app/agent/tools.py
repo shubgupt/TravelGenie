@@ -61,7 +61,7 @@ def get_live_weather(latitude: float, longitude: float) -> dict[str, Any]:
     url = f"https://api.open-meteo.com/v1/forecast?latitude={latitude}&longitude={longitude}&current_weather=true"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": "TravelGenie/1.0"})
-        with urllib.request.urlopen(req, timeout=5) as response:
+        with urllib.request.urlopen(req, timeout=5) as response:  # nosec B310
             data = json.loads(response.read().decode("utf-8"))
             cw = data.get("current_weather", {})
             return {

@@ -46,6 +46,7 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.4.0",
     "mypy>=1.9.0",
+    "bandit>=1.7.8",
     "types-pyyaml>=6.0.12.20240314",
     "types-cachetools>=5.3.0.7"
 ]
@@ -57,6 +58,7 @@ dev = [
     "pytest-cov>=5.0.0",
     "ruff>=0.4.0",
     "mypy>=1.9.0",
+    "bandit>=1.7.8",
     "types-pyyaml>=6.0.12.20240314",
     "types-cachetools>=5.3.0.7"
 ]

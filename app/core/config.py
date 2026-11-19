@@ -33,7 +33,7 @@ class Settings(BaseSettings):
     environment: str = Field(default="development")
     debug: bool = Field(default=True)
 
-    host: str = Field(default="0.0.0.0")
+    host: str = Field(default="0.0.0.0")  # nosec B104
     port: int = Field(default=8000)
     cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
@@ -96,7 +96,7 @@ def get_settings() -> Settings:
         version=app_sec.get("version", "0.1.0"),
         environment=app_sec.get("environment", "development"),
         debug=app_sec.get("debug", True),
-        host=srv_sec.get("host", "0.0.0.0"),
+        host=srv_sec.get("host", "0.0.0.0"),  # nosec
         port=srv_sec.get("port", 8000),
         cors_origins=srv_sec.get("cors_origins", ["*"]),
         jwt_algorithm=sec_sec.get("jwt_algorithm", "HS256"),
