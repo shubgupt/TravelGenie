@@ -141,3 +141,22 @@
 * **How Found:** Querying "plan for a vacation to Lake Tahoe" returned a Napa Valley itinerary.
 * **Impact:** The agent was completely incapable of planning trips for any destination other than Napa Valley.
 * **How Fixed:** Implemented dynamic destination extraction (`_extract_destination()`), added Lake Tahoe data across all tools (Edgewood Tahoe Resort, Emerald Bay Cruise, Heavenly Gondola, Lone Eagle Grille), dynamically generated daily events, and added declarative spec scenario `TC-005`.
+
+### BUG-018: DiskCache Stale Data on Tool Schema Expansion (`TC-006` failure)
+* **The Problem:** DiskCache in `.travel_cache` persisted previous results from `search_dining_and_activities` prior to adding `Blue Note Napa` live music.
+* **How Found:** Test scenario `TC-006` failed with `AssertionError: Expected activity 'Blue Note Napa' not found`.
+* **Impact:** New activities and lodging options added to tools were ignored by existing cached entries.
+* **How Fixed:** Added `clear_tool_cache()` trigger in test harnesses and cache versioning to invalidate stale disk payloads.
+
+### BUG-019: Raw Markdown Asterisks `**` Visible in Chat Message Bubbles
+* **The Problem:** `ui.chat_message(text=...)` only renders plain text by default, resulting in unparsed `**bold**` headings in user-facing chat responses.
+* **How Found:** User reported: "The Left pain is showing ** for headings it wanted to change to bold font **. That is not rendering neatly."
+* **Impact:** Chat dialogue appeared unpolished with raw markdown markup visible to the user.
+* **How Fixed:** Replaced plain text string with `ui.markdown` inside custom styled chat bubbles.
+
+### BUG-020: Right-Hand Canvas Horizontal Spillage on Viewport Resizing
+* **The Problem:** Unconstrained horizontal flex rows in budget chips and cards caused the right-hand canvas to overflow horizontally rather than scrolling vertically.
+* **How Found:** User reported: "The right pane spills to its right - it is less ideal. Scrolling down is better."
+* **Impact:** Broken UI alignment requiring undesirable horizontal scrolling.
+* **How Fixed:** Added `flex-wrap`, `max-w-full`, and `overflow-y-auto` with strict `overflow-x-hidden` on the canvas column.
+

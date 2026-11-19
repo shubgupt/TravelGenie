@@ -102,3 +102,10 @@ async def test_scenario_specification_compliance(
         assert result.get("safety_advisory") is not None, (
             f"[{scenario['id']}] Expected safety advisory payload in result, got None"
         )
+
+    # 8. Assert Transit Mode Flight invariant (if specified)
+    if invariants.get("transit_mode_flight"):
+        transit = itin.get("transit_logistics")
+        assert transit is not None and transit.get("mode") == "flight", (
+            f"[{scenario['id']}] Expected transit mode 'flight', got {transit}"
+        )

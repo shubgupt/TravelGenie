@@ -102,3 +102,26 @@ scenarios:
     expected_invariants:
       destination: "Lake Tahoe"
       safety_advisory_active: true
+
+  - id: "TC-009"
+    name: "Secluded Nature Retreat in Napa"
+    input_query: "Plan a romantic secluded nature retreat in Napa Valley for 2 adults"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      expected_hotel: "Meadowood Napa Valley"
+      destination: "Napa Valley"
+
+  - id: "TC-010"
+    name: "Flight Transit & Airport Rental Car Return Buffer"
+    input_query: "We are flying to Napa for 2 nights and need to return our rental car at the airport"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      destination: "Napa Valley"
+      transit_mode_flight: true
+

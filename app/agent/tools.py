@@ -108,31 +108,48 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "name": "Hotel Yountville",
                 "location": "Yountville, Napa Valley",
                 "nightly_rate_usd": 650.0,
+                "setting": "downtown_walkable",
                 "vibe": "Romantic stone cottages, private fireplaces, couples spa",
                 "distance_to_dining": "Walking distance to Bouchon & French Laundry",
+                "renovation_advisory": None,
             },
             {
                 "name": "Meadowood Napa Valley",
                 "location": "St. Helena, Napa Valley",
                 "nightly_rate_usd": 920.0,
-                "vibe": "Secluded woodland luxury, on-site forest hiking, Michelin dining",
+                "setting": "secluded_nature",
+                "vibe": "Secluded woodland luxury, on-site forest hiking, private estate",
                 "distance_to_dining": "Private 250-acre valley estate",
+                "renovation_advisory": None,
             },
             {
                 "name": "Inn on Randolph",
                 "location": "Downtown Napa",
                 "nightly_rate_usd": 380.0,
                 "lodging_type": "bnb",
+                "setting": "downtown_walkable",
                 "vibe": "Intimate historic boutique B&B, private cottage gardens, artisan farm breakfasts",
                 "distance_to_dining": "5-minute walk to downtown tasting rooms",
+                "renovation_advisory": None,
             },
             {
                 "name": "Cedar Gables Inn",
                 "location": "Napa Valley",
                 "nightly_rate_usd": 260.0,
                 "lodging_type": "bnb",
+                "setting": "downtown_walkable",
                 "vibe": "Charming historic Victorian B&B, romantic fireplaces, complimentary wine & cheese hour",
                 "distance_to_dining": "Walking distance to riverfront bistro dining",
+                "renovation_advisory": None,
+            },
+            {
+                "name": "Silverado Resort & Spa",
+                "location": "Napa Valley",
+                "nightly_rate_usd": 420.0,
+                "setting": "resort",
+                "vibe": "Sprawling golf resort and tennis estate",
+                "distance_to_dining": "10-minute drive to town",
+                "renovation_advisory": "South Wing undergoing daytime facade renovations; guest noise reported between 8am-4pm.",
             },
         ]
 
@@ -142,29 +159,46 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "name": "Edgewood Tahoe Resort",
                 "location": "Stateline, South Lake Tahoe",
                 "nightly_rate_usd": 680.0,
+                "setting": "lakeside_luxury",
                 "vibe": "Lakeside luxury lodge, private sandy beach, heated lakefront infinity pool & couples spa",
                 "distance_to_dining": "On-site lakefront fine dining",
+                "renovation_advisory": None,
             },
             {
                 "name": "The Ritz-Carlton, Lake Tahoe",
                 "location": "Northstar California, Truckee",
                 "nightly_rate_usd": 850.0,
-                "vibe": "Mid-mountain luxury retreat, scenic gondola access & fireside mountain-view dining",
-                "distance_to_dining": "On-site dining at Manzanita",
+                "setting": "secluded_nature",
+                "vibe": "Mid-mountain luxury secluded retreat, scenic gondola access & fireside mountain-view dining",
+                "distance_to_dining": "On-site dining at Manzanita; private ski-in/ski-out",
+                "renovation_advisory": None,
             },
             {
                 "name": "Sunnyside Restaurant & Lodge",
                 "location": "Tahoe City, West Shore",
                 "nightly_rate_usd": 340.0,
+                "setting": "lakeside_walkable",
                 "vibe": "Classic lakeside timber lodge, marina views & famous artisan deck dining",
                 "distance_to_dining": "Steps to marina bistro dining",
+                "renovation_advisory": None,
             },
             {
                 "name": "Basecamp South Lake Tahoe",
                 "location": "South Lake Tahoe",
                 "nightly_rate_usd": 220.0,
+                "setting": "downtown_walkable",
                 "vibe": "Cozy alpine lodge, rooftop hot tubs, fire pits & walking distance to lake",
                 "distance_to_dining": "Short stroll to Heavenly Village dining",
+                "renovation_advisory": None,
+            },
+            {
+                "name": "Lakeside Inn & Casino",
+                "location": "Stateline, Lake Tahoe",
+                "nightly_rate_usd": 210.0,
+                "setting": "downtown_walkable",
+                "vibe": "Traditional casino lodge near beach",
+                "distance_to_dining": "Central casino corridor",
+                "renovation_advisory": "Casino floor expansion & roof repair ongoing; intermittent construction noise.",
             },
         ]
 
@@ -196,20 +230,42 @@ def search_dining_and_activities(destination: str) -> dict[str, list[dict[str, A
                 {
                     "name": "Bouchon Bistro",
                     "meal": "Dinner",
-                    "type": "Classic French Bistro by Thomas Keller",
+                    "cuisine": "Classic French Bistro by Thomas Keller",
+                    "price_rating": "$$$",
                     "estimated_cost_for_two_usd": 180.0,
+                    "is_budget_gem": False,
                 },
                 {
                     "name": "Farmstead at Long Meadow Ranch",
                     "meal": "Lunch",
-                    "type": "Open-air farm-to-table vineyard dining",
+                    "cuisine": "Open-air farm-to-table American",
+                    "price_rating": "$$",
                     "estimated_cost_for_two_usd": 110.0,
+                    "is_budget_gem": False,
                 },
                 {
                     "name": "Ciccio",
                     "meal": "Dinner",
-                    "type": "Lively, romantic wood-fired Italian in Yountville",
+                    "cuisine": "Romantic wood-fired artisan Italian",
+                    "price_rating": "$$",
                     "estimated_cost_for_two_usd": 140.0,
+                    "is_budget_gem": False,
+                },
+                {
+                    "name": "The Model Bakery & Café",
+                    "meal": "Breakfast / Lunch",
+                    "cuisine": "World-famous artisan bakery & espresso",
+                    "price_rating": "$",
+                    "estimated_cost_for_two_usd": 30.0,
+                    "is_budget_gem": True,
+                },
+                {
+                    "name": "Gott's Roadside Napa",
+                    "meal": "Lunch / Casual Dinner",
+                    "cuisine": "Gourmet California burgers & local wines",
+                    "price_rating": "$",
+                    "estimated_cost_for_two_usd": 45.0,
+                    "is_budget_gem": True,
                 },
             ],
             "activities": [
@@ -246,20 +302,42 @@ def search_dining_and_activities(destination: str) -> dict[str, list[dict[str, A
                 {
                     "name": "Lone Eagle Grille",
                     "meal": "Dinner",
-                    "type": "Lakeside panoramic fine dining with huge stone fireplace & mountain views",
+                    "cuisine": "Lakeside panoramic fine dining with open stone hearth",
+                    "price_rating": "$$$",
                     "estimated_cost_for_two_usd": 190.0,
+                    "is_budget_gem": False,
                 },
                 {
                     "name": "Sunnyside Mountain Grill",
                     "meal": "Lunch",
-                    "type": "Famous lakeside deck lunch overlooking Lake Tahoe marina & azure waters",
+                    "cuisine": "Lakeside marina seafood & grill",
+                    "price_rating": "$$",
                     "estimated_cost_for_two_usd": 95.0,
+                    "is_budget_gem": False,
                 },
                 {
                     "name": "Chart House Lake Tahoe",
                     "meal": "Dinner",
-                    "type": "Cliffside seafood & steaks with sunset views over the entire lake basin",
+                    "cuisine": "Cliffside prime steaks & fresh catch with sunset lake vistas",
+                    "price_rating": "$$$",
                     "estimated_cost_for_two_usd": 160.0,
+                    "is_budget_gem": False,
+                },
+                {
+                    "name": "Red Hut Café Tahoe",
+                    "meal": "Breakfast / Lunch",
+                    "cuisine": "Historic alpine breakfast & homemade waffle diner",
+                    "price_rating": "$",
+                    "estimated_cost_for_two_usd": 35.0,
+                    "is_budget_gem": True,
+                },
+                {
+                    "name": "T's Mesquite Rotisserie",
+                    "meal": "Lunch / Casual Dinner",
+                    "cuisine": "Award-winning mesquite tri-tip & fish tacos",
+                    "price_rating": "$",
+                    "estimated_cost_for_two_usd": 40.0,
+                    "is_budget_gem": True,
                 },
             ],
             "activities": [
@@ -343,6 +421,46 @@ def calculate_trip_total(
         "activities_total_usd": activities_cost,
         "transport_total_usd": misc_transport_cost,
         "grand_total_usd": total,
+    }
+
+
+@cached_tool(ttl_seconds=3600)
+def calculate_transit_logistics(destination: str, mode: str = "drive") -> dict[str, Any]:
+    """Computes transit time buffers, rental car return, airport logistics, and rush hour warnings.
+
+    Args:
+        destination: Destination region or city.
+        mode: Transit mode ('flight' or 'drive').
+
+    Returns:
+        Structured dictionary of departure logistics and timing recommendations.
+    """
+    dest_lower = destination.lower()
+    if mode == "flight":
+        airport_code = "RNO / SMF" if "tahoe" in dest_lower else "SFO / OAK"
+        return {
+            "mode": "flight",
+            "primary_airport": airport_code,
+            "rental_car_buffer_hours": 2.5,
+            "departure_advice": (
+                f"Allocate at least 2.5 hours before departure at {airport_code} to return the rental car, "
+                "refuel, and complete airport security screening."
+            ),
+            "itinerary_event": f"🚗 Rental Car Return & Airport Departure Transfer to {airport_code} (2.5 hr buffer)",
+        }
+
+    # Driving mode: calculate traffic patterns
+    traffic_corridor = (
+        "I-80 / US-50 Sierra Corridor" if "tahoe" in dest_lower else "I-80 / CA-29 Bay Area Wine Country Corridor"
+    )
+    return {
+        "mode": "drive",
+        "traffic_corridor": traffic_corridor,
+        "rush_hour_warning": (
+            f"Expect heavy rush hour congestion on {traffic_corridor} between 3:30 PM - 6:30 PM. "
+            "We recommend departing early morning (before 10:00 AM) or after 7:00 PM to save 1-2 hours of transit."
+        ),
+        "itinerary_event": f"🚗 Scenic Return Drive via {traffic_corridor} (Departure timed to avoid peak rush-hour)",
     }
 
 

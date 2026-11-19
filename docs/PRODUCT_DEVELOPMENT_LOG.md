@@ -132,3 +132,45 @@ Expand beyond single-region prototypes into dynamic multi-destination planning w
   * Budget-constrained queries automatically sort candidate lodgings by nightly rate ascending, reliably selecting budget-tier hotels (Cedar Gables Inn for Napa under $600; Basecamp for Tahoe budget).
 * **Security & IP Obfuscation:**
   * Redacted internal network addresses from repository files and added `_mask_endpoint()` log redaction in `LLMClient`.
+
+---
+
+## 7. Milestone 6: Conversational Pivoting & Winter Storm Hazard Advisories (Sprint 2)
+
+### Goal
+Support fluid multi-turn conversational dialogue across destination swaps and emergency weather queries.
+
+### Key Capabilities Delivered
+* **Multi-Turn Context Inspection:**
+  * Context memory dynamically persists user preferences across dialogue turns (e.g. B&B stay, live music/entertainment).
+* **Winter Storm & Road Pass Safety Tooling:**
+  * Built `check_travel_safety_and_storm_advisory()` evaluating Sierra highway passes (I-80 Donner Summit, US-50 Echo Summit, CA-89) and Caltrans R2 chain controls.
+* **Luxury Slate & Amber Theme:**
+  * Updated palette with warm slate, gold, and teal accents with interactive prompt suggestion chips.
+* **Declarative Scenario Expansion:**
+  * Added `TC-006` (Napa B&B + Music), `TC-007` (Tahoe $1,000 Budget Pivot), and `TC-008` (Tahoe Storm Safety).
+
+---
+
+## 8. Milestone 7: Next-Gen UI Modernization & Deep Travel Reasoning (Sprint 3)
+
+### Goal
+Modernize UI presentation (Plus Jakarta Sans, glowing genie avatar, scenic destination cover photography, clean vertical scroll, markdown chat bubbles) and advance AI travel reasoning (proximity vs secluded lodging, active property/renovation warnings, smart budget balancing, and transit departure buffers).
+
+### Key Capabilities Delivered
+* **Modern Typography & Brand Identity:**
+  * Loaded Google Fonts `Plus Jakarta Sans` and updated theme to Royal Indigo (`#4338CA`), Sunset Amber (`#F59E0B`), and Vibrant Emerald (`#10B981`).
+  * Replaced generic cat graphics with a sleek, self-contained SVG golden genie lamp icon and luxury VIP traveler avatar.
+  * Added dynamic high-res destination cover imagery for Napa Valley, Lake Tahoe, Carmel, and Yosemite with atmospheric gradient overlays.
+* **Markdown Rendering Defect Fix (BUG-019):**
+  * Replaced plain text chat output with `ui.markdown()` inside custom styled chat bubbles, eliminating unparsed `**bold**` asterisks.
+* **Single-Pane Vertical Scroll (BUG-020):**
+  * Eliminated horizontal canvas spill by enforcing `max-w-full`, `overflow-y-auto`, and `overflow-x-hidden`.
+* **Deep Travel Reasoning & Smart Counterbalancing:**
+  * Added `setting` metadata (`secluded_nature` vs `downtown_walkable`) to route travelers to secluded retreats (Meadowood, Ritz-Carlton) or central town stays based on preference.
+  * Added `renovation_advisory` safeguards: flags active construction noise and warns travelers with quiet alternatives.
+  * Tagged dining with price tiers (`$`, `$$`, `$$$`, `$$$$`) and culinary profiles; automatically counterbalances luxury splurges with local budget culinary gems (The Model Bakery, Red Hut Café).
+  * Added flight departure buffers (2.5-hour rental car drop-off, refueling, and TSA at SFO/OAK/RNO) and driving rush-hour traffic guidance.
+* **AI-TDD Spec Expansion:**
+  * Added declarative scenarios `TC-009` (Secluded Retreat) and `TC-010` (Flight & Rental Car Buffer) with 23 passing tests.
+

@@ -18,6 +18,7 @@ from jinja2 import Template
 
 from app.agent.llm_client import LLMClient
 from app.agent.tools import (
+    calculate_transit_logistics,
     calculate_trip_total,
     check_seasonality,
     check_travel_safety_and_storm_advisory,
@@ -113,6 +114,8 @@ class TravelGeniePlanner:
         nights: int,
         budget_max: float | None,
         prefer_bnb: bool = False,
+        prefer_secluded: bool = False,
+        prefer_walkable: bool = False,
     ) -> tuple[dict[str, Any], dict[str, float]]:
         """Selects accommodation and calculates itemized expenses matching constraints.
 
@@ -121,17 +124,24 @@ class TravelGeniePlanner:
             nights: Number of nights.
             budget_max: Optional maximum budget limit.
             prefer_bnb: Whether user specifically requested B&B or intimate inn.
+            prefer_secluded: Whether user requested secluded / nature setting.
+            prefer_walkable: Whether user requested central / downtown walkable setting.
 
         Returns:
             Tuple of (selected_lodging_dict, calculated_budget_summary_dict).
         """
+        # Filter out properties undergoing active noisy renovation unless explicitly chosen
+        valid_options = [h for h in lodging_options if not h.get("renovation_advisory")]
+        if not valid_options:
+            valid_options = lodging_options
+
         # Case A: Budget constrained (e.g. Under $1,000 for weekend or under $600 for 1 night)
         if budget_max:
             affordable = sorted(
-                [h for h in lodging_options if h["nightly_rate_usd"] * nights <= budget_max * 0.65],
+                [h for h in valid_options if h["nightly_rate_usd"] * nights <= budget_max * 0.65],
                 key=lambda x: x["nightly_rate_usd"],
             )
-            selected = affordable[0] if affordable else lodging_options[-1]
+            selected = affordable[0] if affordable else valid_options[-1]
             lodging_cost = selected["nightly_rate_usd"] * nights
             dining_cost = 130.0 if nights == 1 else 250.0
             act_cost = 40.0 if nights == 1 else 80.0
@@ -139,9 +149,25 @@ class TravelGeniePlanner:
             summary = calculate_trip_total(lodging_cost, dining_cost, act_cost, transport)
             return selected, summary
 
-        # Case B: Specific B&B preference requested
+        # Case B: Secluded nature retreat requested
+        if prefer_secluded:
+            secluded_picks = [
+                h
+                for h in valid_options
+                if "secluded" in h.get("setting", "").lower() or "secluded" in h.get("vibe", "").lower()
+            ]
+            if secluded_picks:
+                selected = secluded_picks[0]
+                lodging_cost = selected["nightly_rate_usd"] * nights
+                dining_cost = 220.0 * nights
+                act_cost = 200.0
+                transport = 90.0 * nights
+                summary = calculate_trip_total(lodging_cost, dining_cost, act_cost, transport)
+                return selected, summary
+
+        # Case C: Specific B&B preference requested
         if prefer_bnb:
-            bnbs = [h for h in lodging_options if h.get("lodging_type") == "bnb" or "b&b" in h.get("vibe", "").lower()]
+            bnbs = [h for h in valid_options if h.get("lodging_type") == "bnb" or "b&b" in h.get("vibe", "").lower()]
             if bnbs:
                 selected = bnbs[0]
                 lodging_cost = selected["nightly_rate_usd"] * nights
@@ -151,8 +177,24 @@ class TravelGeniePlanner:
                 summary = calculate_trip_total(lodging_cost, dining_cost, act_cost, transport)
                 return selected, summary
 
-        # Case C: Standard luxury romantic weekend
-        selected = lodging_options[0]
+        # Case D: Downtown walkable requested
+        if prefer_walkable:
+            walkable_picks = [
+                h
+                for h in valid_options
+                if "walkable" in h.get("setting", "").lower() or "walking" in h.get("distance_to_dining", "").lower()
+            ]
+            if walkable_picks:
+                selected = walkable_picks[0]
+                lodging_cost = selected["nightly_rate_usd"] * nights
+                dining_cost = 200.0 * nights
+                act_cost = 200.0
+                transport = 60.0 * nights
+                summary = calculate_trip_total(lodging_cost, dining_cost, act_cost, transport)
+                return selected, summary
+
+        # Case E: Standard luxury romantic weekend
+        selected = valid_options[0]
         lodging_cost = selected["nightly_rate_usd"] * nights
         dining_cost = 215.0 * nights
         act_cost = 220.0
@@ -203,6 +245,19 @@ class TravelGeniePlanner:
                 or "music" in user_message.lower()
                 or "show" in user_message.lower()
             )
+            prefer_secluded = any(
+                k in user_message.lower() or k in history_text for k in ["secluded", "quiet", "retreat", "nature lodge"]
+            )
+            prefer_walkable = any(
+                k in user_message.lower() or k in history_text
+                for k in ["walkable", "close to attractions", "in town", "downtown"]
+            )
+            is_flying = any(
+                k in user_message.lower() or k in history_text
+                for k in ["fly", "flight", "flying", "airport", "rental car", "plane"]
+            )
+            transit_mode = "flight" if is_flying else "drive"
+
             is_safety_query = any(
                 k in user_message.lower()
                 for k in ["weather", "storm", "safe to travel", "safety", "chains", "snow", "road condition"]
@@ -210,7 +265,8 @@ class TravelGeniePlanner:
 
             logger.info(
                 f"Consultation params: user='{user_id}', destination='{destination}', nights={nights}, "
-                f"budget_max={budget_max}, prefer_bnb={prefer_bnb}, prefer_music={prefer_music}, safety={is_safety_query}"
+                f"budget_max={budget_max}, prefer_bnb={prefer_bnb}, prefer_music={prefer_music}, "
+                f"secluded={prefer_secluded}, walkable={prefer_walkable}, mode={transit_mode}, safety={is_safety_query}"
             )
 
             # 4. Tool orchestration
@@ -219,9 +275,15 @@ class TravelGeniePlanner:
                 lodging_options = search_romantic_lodging(destination)
                 dining_and_acts = search_dining_and_activities(destination)
                 selected_lodging, budget_summary = self._select_lodging_and_budget(
-                    lodging_options, nights, budget_max, prefer_bnb=prefer_bnb
+                    lodging_options,
+                    nights,
+                    budget_max,
+                    prefer_bnb=prefer_bnb,
+                    prefer_secluded=prefer_secluded,
+                    prefer_walkable=prefer_walkable,
                 )
                 safety_report = check_travel_safety_and_storm_advisory(destination) if is_safety_query else None
+                transit_info = calculate_transit_logistics(destination, mode=transit_mode)
                 tool_span.set_attribute(
                     "output.value",
                     f"Selected {selected_lodging['name']} in {destination} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}",
@@ -236,6 +298,8 @@ class TravelGeniePlanner:
                 budget=budget_summary,
                 nights=nights,
                 prefer_music=prefer_music,
+                budget_constrained=bool(budget_max),
+                transit_info=transit_info,
             )
 
             # 6. Render Jinja2 prompt and query LLM
@@ -269,6 +333,7 @@ class TravelGeniePlanner:
                 nights,
                 budget_max,
                 safety_report=safety_report,
+                renovation_warning=selected_lodging.get("renovation_advisory"),
             )
             agent_span.set_attribute("output.value", final_reply[:500])
 
@@ -309,6 +374,7 @@ class TravelGeniePlanner:
         nights: int,
         budget_max: float | None,
         safety_report: dict[str, Any] | None = None,
+        renovation_warning: str | None = None,
     ) -> str:
         """Synthesizes human-grade advisory response text."""
         if safety_report and not safety_report.get("is_safe_to_travel", True):
@@ -316,30 +382,30 @@ class TravelGeniePlanner:
             status = safety_report.get("safety_status", "Travel Warning")
             cw = safety_report.get("current_weather", {})
             return (
-                f"⚠️ **TRAVEL ADVISORY FOR {destination.upper()}:** {alert}\n\n"
-                f"Current conditions report **{cw.get('conditions', 'Stormy')}** with temperatures around "
-                f"**{cw.get('temperature_f', 32):.0f}°F** and wind gusts up to **{cw.get('wind_gusts_mph', 45):.0f} mph**.\n\n"
-                f"🚨 **Safety Status:** **{status}**\n\n"
-                f"• Mountain passes (I-80 Donner Summit & US-50 Echo Summit) currently require tire chains (R2 controls) with intermittent closures.\n"
+                f"### ⚠️ Live Travel Hazard Advisory: {destination.upper()}\n\n"
+                f"**Alert:** {alert}\n\n"
+                f"• **Current Conditions:** {cw.get('conditions', 'Stormy')} at {cw.get('temperature_f', 32):.0f}°F with wind gusts up to {cw.get('wind_gusts_mph', 45):.0f} mph.\n"
+                f"• **Safety Status:** **{status}**\n"
+                f"• **Mountain Passes:** I-80 Donner Summit & US-50 Echo Summit currently require tire chains (R2 controls) with intermittent closures.\n"
                 f"• **Recommendation:** Postpone travel across high Sierra passes until storm systems ease. Detailed pass reports and safety checklists are displayed on your canvas."
             )
 
         rec_date = seasonality.get("recommendation", "Spring or Fall")
         grand_total = budget.get("grand_total_usd", 2100.0)
-        memory_note = f" (factoring in: {', '.join(memories)})" if memories else ""
+        memory_note = f" *(tailored for: {', '.join(memories)})*" if memories else ""
         hotel_name = lodging.get("name", "Boutique Lodging")
         hotel_rate = lodging.get("nightly_rate_usd", 350.0)
 
-        constraint_note = f" strictly within your ${budget_max:,.0f} limit" if budget_max else ""
+        constraint_note = f" *(strictly under your ${budget_max:,.0f} limit)*" if budget_max else ""
+        advisory_note = f"\n\n> ⚠️ **Property Advisory:** {renovation_warning}" if renovation_warning else ""
 
         return (
-            f"Here is your personalized {nights}-night romantic {destination} escape{constraint_note}{memory_note}!\n\n"
-            f"📅 **Best Dates:** {rec_date}\n\n"
-            f"🏡 **Where to Stay:** We recommend **{hotel_name}** (${hotel_rate:,.0f}/night)—"
-            f"{lodging.get('vibe', 'romantic ambiance')}.\n\n"
-            f"💰 **Total Estimated Cost for Two:** **${grand_total:,.2f}** "
-            f"(including {nights} night stay, romantic dining, and transport).\n\n"
-            f"Check out your tailored {nights + 1}-day itinerary and cost breakdown on the canvas!"
+            f"### Curated {nights}-Night Romantic {destination} Escape{constraint_note}{memory_note}\n\n"
+            f"• **Prime Travel Window:** {rec_date}\n"
+            f"• **Featured Lodging:** **{hotel_name}** (${hotel_rate:,.0f}/night) — {lodging.get('vibe', 'romantic ambiance')}.\n"
+            f"• **Itemized Total (for 2):** **${grand_total:,.2f}** (covering lodging, dining, activities, and transport).\n"
+            f"{advisory_note}\n\n"
+            f"Your comprehensive day-by-day itinerary, balanced dining picks, and transit logistics are rendered on your canvas."
         )
 
     def _build_dynamic_itinerary(
@@ -351,13 +417,44 @@ class TravelGeniePlanner:
         budget: dict[str, float],
         nights: int,
         prefer_music: bool = False,
+        budget_constrained: bool = False,
+        transit_info: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
-        """Compiles tailored day-by-day plan matching duration, destination, and budget constraints."""
+        """Compiles tailored day-by-day plan with smart budget balancing and transit logistics."""
         hotel_name = lodging.get("name", "Boutique Lodging")
 
-        d1 = dining[0]["name"] if len(dining) > 0 else f"Romantic dinner in {destination}"
-        l1 = dining[1]["name"] if len(dining) > 1 else f"Scenic lunch in {destination}"
-        d2 = dining[2]["name"] if len(dining) > 2 else f"Farewell dinner in {destination}"
+        # Smart budget balancing: if budget constrained, pair first dining with high-value local culinary gems
+        budget_gems = [d for d in dining if d.get("is_budget_gem")]
+        regular_dining = [d for d in dining if not d.get("is_budget_gem")]
+
+        if budget_constrained and budget_gems:
+            d1_obj = regular_dining[0] if regular_dining else dining[0]
+            l1_obj = budget_gems[0]
+            d2_obj = (
+                budget_gems[1]
+                if len(budget_gems) > 1
+                else (regular_dining[1] if len(regular_dining) > 1 else dining[0])
+            )
+        else:
+            d1_obj = (
+                dining[0]
+                if dining
+                else {"name": f"Romantic dinner in {destination}", "price_rating": "$$$", "cuisine": "Fine Dining"}
+            )
+            l1_obj = (
+                dining[1]
+                if len(dining) > 1
+                else {"name": f"Scenic lunch in {destination}", "price_rating": "$$", "cuisine": "Artisan Café"}
+            )
+            d2_obj = (
+                dining[2]
+                if len(dining) > 2
+                else {"name": f"Farewell dinner in {destination}", "price_rating": "$$$", "cuisine": "Regional Cuisine"}
+            )
+
+        d1 = f"{d1_obj['name']} ({d1_obj.get('price_rating', '$$$')} • {d1_obj.get('cuisine', '')})"
+        l1 = f"{l1_obj['name']} ({l1_obj.get('price_rating', '$')} • {l1_obj.get('cuisine', '')})"
+        d2 = f"{d2_obj['name']} ({d2_obj.get('price_rating', '$$')} • {d2_obj.get('cuisine', '')})"
 
         music_act = next(
             (a for a in activities if "music" in a.get("type", "").lower() or "show" in a.get("title", "").lower()),
@@ -371,12 +468,19 @@ class TravelGeniePlanner:
             else (activities[2]["title"] if len(activities) > 2 else "Local sights")
         )
 
+        departure_transit_event = (
+            transit_info.get("itinerary_event")
+            if transit_info
+            else f"🚗 Leisurely departure and return drive from {destination}."
+        )
+
         if nights == 1:
             return {
                 "title": f"Romantic 1-Night {destination} Getaway (Under ${budget['grand_total_usd']:,.0f})",
                 "destination": destination,
                 "lodging_choice": lodging,
                 "total_budget_usd": budget["grand_total_usd"],
+                "transit_logistics": transit_info,
                 "days": [
                     {
                         "day": 1,
@@ -394,10 +498,11 @@ class TravelGeniePlanner:
                     },
                     {
                         "day": 2,
-                        "title": "Panoramic Morning & Scenic Departure",
+                        "title": "Panoramic Morning, Culinary Gem & Departure Logistics",
                         "events": [
                             f"9:30 AM: Morning excursion: {a2}.",
-                            f"12:00 PM: Relaxed artisan lunch at {l1} before departure.",
+                            f"12:00 PM: Delicious high-value lunch at {l1}.",
+                            f"2:00 PM: {departure_transit_event}",
                         ],
                     },
                 ],
@@ -408,6 +513,7 @@ class TravelGeniePlanner:
             "destination": destination,
             "lodging_choice": lodging,
             "total_budget_usd": budget["grand_total_usd"],
+            "transit_logistics": transit_info,
             "days": [
                 {
                     "day": 1,
@@ -420,10 +526,10 @@ class TravelGeniePlanner:
                 },
                 {
                     "day": 2,
-                    "title": "Scenic Highlights, Nature & Evening Performance",
+                    "title": "Scenic Highlights, Balanced Culinary Delights & Evening Performance",
                     "events": [
                         f"9:30 AM: Morning excursion: {a2}.",
-                        f"12:30 PM: Al fresco lunch at {l1}.",
+                        f"12:30 PM: Balanced culinary lunch at {l1}.",
                         f"3:00 PM: Signature experience: {a3}.",
                         f"7:30 PM: Romantic dinner at {d2}.",
                         *(
@@ -435,10 +541,11 @@ class TravelGeniePlanner:
                 },
                 {
                     "day": 3,
-                    "title": "Morning Sightseeing & Leisurely Departure",
+                    "title": "Morning Exploration & Departure Transit Buffer",
                     "events": [
-                        f"10:30 AM: Relaxed morning scenery and sights around {destination}.",
-                        "1:00 PM: Farewell lunch before heading home refreshed.",
+                        f"10:00 AM: Relaxed morning scenery and sights around {destination}.",
+                        "12:30 PM: Farewell lunch before initiating departure logistics.",
+                        f"2:30 PM: {departure_transit_event}",
                     ],
                 },
             ],
