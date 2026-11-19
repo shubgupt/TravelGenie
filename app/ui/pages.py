@@ -169,7 +169,7 @@ def _render_budget_card(budget: dict[str, float]) -> None:
     with ui.card().classes("w-full bg-emerald-50 border border-emerald-200 p-4 mb-4 shadow-sm"):
         ui.label("💰 Estimated Budget Breakdown (For 2 People)").classes("font-bold text-emerald-800 text-sm")
         with ui.row().classes("w-full justify-between mt-2 text-sm text-emerald-950"):
-            ui.label(f"Lodging (2 nights): ${budget.get('lodging_total_usd', 0):,.2f}")
+            ui.label(f"Lodging: ${budget.get('lodging_total_usd', 0):,.2f}")
             ui.label(f"Dining: ${budget.get('dining_total_usd', 0):,.2f}")
             ui.label(f"Activities: ${budget.get('activities_total_usd', 0):,.2f}")
             ui.label(f"Total: ${budget.get('grand_total_usd', 0):,.2f}").classes("font-bold text-base text-emerald-900")

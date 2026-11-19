@@ -83,3 +83,9 @@ async def test_scenario_specification_compliance(
         assert invariants["expected_hotel"] in hotel_name, (
             f"[{scenario['id']}] Expected hotel '{invariants['expected_hotel']}', got '{hotel_name}'"
         )
+
+    # 5. Assert Destination invariant (if specified)
+    if invariants.get("destination") is not None:
+        assert invariants["destination"].lower() in itin["destination"].lower(), (
+            f"[{scenario['id']}] Expected destination '{invariants['destination']}', got '{itin['destination']}'"
+        )

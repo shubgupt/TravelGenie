@@ -53,6 +53,40 @@ class TravelGeniePlanner:
         with open(template_file, encoding="utf-8") as f:
             return Template(f.read())
 
+    def _extract_destination(self, message: str) -> str:
+        """Extracts target travel destination from user query text.
+
+        Args:
+            message: User query text.
+
+        Returns:
+            Resolved destination name string.
+        """
+        msg_lower = message.lower()
+        if "tahoe" in msg_lower:
+            return "Lake Tahoe"
+        if "napa" in msg_lower:
+            return "Napa Valley"
+        if "carmel" in msg_lower:
+            return "Carmel-by-the-Sea"
+        if "sonoma" in msg_lower:
+            return "Sonoma County"
+        if "yosemite" in msg_lower:
+            return "Yosemite National Park"
+
+        # Regex fallback for patterns like "to <Destination>" or "in <Destination>"
+        match = re.search(
+            r"(?:to|in|for|visit|exploring)\s+([A-Z][a-zA-Z\s]+?)(?:\s+(?:for|in|under|with|\$|\.|\!|\?|$))",
+            message,
+        )
+        if match:
+            candidate = match.group(1).strip()
+            ignored = {"a vacation", "a trip", "a getaway", "2", "two", "one night", "weekend"}
+            if candidate.lower() not in ignored:
+                return candidate.title()
+
+        return "Napa Valley"
+
     def _parse_user_intent(self, message: str) -> tuple[int, float | None]:
         """Extracts desired trip duration in nights and optional budget ceiling from query.
 
@@ -140,9 +174,13 @@ class TravelGeniePlanner:
 
             # 3. Parse user intent (nights and budget ceiling)
             nights, budget_max = self._parse_user_intent(user_message)
+            destination = self._extract_destination(user_message)
+
+            logger.info(
+                f"Consultation params: user='{user_id}', destination='{destination}', nights={nights}, budget_max={budget_max}"
+            )
 
             # 4. Tool orchestration
-            destination = "Napa Valley" if "napa" in user_message.lower() else "Napa Valley"
             with trace_span("tools.execution", attributes={"input.value": destination}, span_kind="TOOL") as tool_span:
                 seasonality = check_seasonality(destination)
                 lodging_options = search_romantic_lodging(destination)
@@ -150,11 +188,12 @@ class TravelGeniePlanner:
                 selected_lodging, budget_summary = self._select_lodging_and_budget(lodging_options, nights, budget_max)
                 tool_span.set_attribute(
                     "output.value",
-                    f"Selected {selected_lodging['name']} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}",
+                    f"Selected {selected_lodging['name']} in {destination} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}",
                 )
 
             # 5. Build dynamic day-by-day itinerary
             itinerary = self._build_dynamic_itinerary(
+                destination=destination,
                 lodging=selected_lodging,
                 dining=dining_and_acts.get("dining", []),
                 activities=dining_and_acts.get("activities", []),
@@ -185,7 +224,7 @@ class TravelGeniePlanner:
                     llm_span.set_attribute("output.value", llm_reply[:500])
 
             final_reply = llm_reply or self._synthesize_consultative_reply(
-                seasonality, budget_summary, memory_facts, selected_lodging, nights, budget_max
+                destination, seasonality, budget_summary, memory_facts, selected_lodging, nights, budget_max
             )
             agent_span.set_attribute("output.value", final_reply[:500])
 
@@ -217,6 +256,7 @@ class TravelGeniePlanner:
 
     def _synthesize_consultative_reply(
         self,
+        destination: str,
         seasonality: dict[str, Any],
         budget: dict[str, float],
         memories: list[str],
@@ -234,7 +274,7 @@ class TravelGeniePlanner:
         constraint_note = f" strictly within your ${budget_max:,.0f} limit" if budget_max else ""
 
         return (
-            f"Here is your personalized {nights}-night romantic Napa Valley escape{constraint_note}{memory_note}!\n\n"
+            f"Here is your personalized {nights}-night romantic {destination} escape{constraint_note}{memory_note}!\n\n"
             f"📅 **Best Dates:** {rec_date}\n\n"
             f"🏡 **Where to Stay:** We recommend **{hotel_name}** (${hotel_rate:,.0f}/night)—"
             f"{lodging.get('vibe', 'romantic ambiance')}.\n\n"
@@ -245,75 +285,82 @@ class TravelGeniePlanner:
 
     def _build_dynamic_itinerary(
         self,
+        destination: str,
         lodging: dict[str, Any],
         dining: list[dict[str, Any]],
         activities: list[dict[str, Any]],
         budget: dict[str, float],
         nights: int,
     ) -> dict[str, Any]:
-        """Compiles tailored day-by-day plan matching duration and budget constraints."""
+        """Compiles tailored day-by-day plan matching duration, destination, and budget constraints."""
         hotel_name = lodging.get("name", "Boutique Lodging")
 
-        # 1-Night Plan (2 Days)
+        d1 = dining[0]["name"] if len(dining) > 0 else f"Romantic dinner in {destination}"
+        l1 = dining[1]["name"] if len(dining) > 1 else f"Scenic lunch in {destination}"
+        d2 = dining[2]["name"] if len(dining) > 2 else f"Farewell dinner in {destination}"
+
+        a1 = activities[0]["title"] if len(activities) > 0 else f"Explore {destination}"
+        a2 = activities[1]["title"] if len(activities) > 1 else "Panoramic highlights tour"
+        a3 = activities[2]["title"] if len(activities) > 2 else "Local tasting and sights"
+
         if nights == 1:
             return {
-                "title": f"Romantic 1-Night Napa Valley Getaway (Under ${budget['grand_total_usd']:,.0f})",
-                "destination": "Napa Valley, California",
+                "title": f"Romantic 1-Night {destination} Getaway (Under ${budget['grand_total_usd']:,.0f})",
+                "destination": destination,
                 "lodging_choice": lodging,
                 "total_budget_usd": budget["grand_total_usd"],
                 "days": [
                     {
                         "day": 1,
-                        "title": "Afternoon Arrival, Fireplace & Candlelit Dinner",
+                        "title": f"Afternoon Arrival & Candlelit Evening in {destination}",
                         "events": [
                             f"2:30 PM: Check in to {hotel_name}. Settle in and enjoy the romantic ambiance.",
-                            "4:30 PM: Scenic stroll through Napa riverfront and local tasting rooms.",
-                            "7:00 PM: Romantic dinner at Farmstead at Long Meadow Ranch (Farm-to-table vineyard dining).",
+                            f"4:30 PM: Scenic exploration: {a1}.",
+                            f"7:00 PM: Romantic dinner at {d1}.",
                         ],
                     },
                     {
                         "day": 2,
-                        "title": "Panoramic Vista Hike & Scenic Return",
+                        "title": "Panoramic Morning & Scenic Departure",
                         "events": [
-                            "9:30 AM: Morning walk and panoramic couple's hike at Westwood Hills Park (Free, sweeping valley views).",
-                            "12:00 PM: Artisan picnic lunch with valley wine before departure.",
+                            f"9:30 AM: Morning excursion: {a2}.",
+                            f"12:00 PM: Relaxed artisan lunch at {l1} before departure.",
                         ],
                     },
                 ],
             }
 
-        # 2-Night Plan (3 Days)
         return {
-            "title": "Romantic 3-Day Napa Valley Escape",
-            "destination": "Napa Valley, California",
+            "title": f"Romantic 3-Day {destination} Escape",
+            "destination": destination,
             "lodging_choice": lodging,
             "total_budget_usd": budget["grand_total_usd"],
             "days": [
                 {
                     "day": 1,
-                    "title": "Arrival, Fireplace Romance & Yountville Dining",
+                    "title": f"Arrival, Welcome & Evening Dining in {destination}",
                     "events": [
-                        f"3:00 PM: Check in to {hotel_name}. Unwind by your private fireplace.",
-                        "5:30 PM: Golden hour stroll through downtown Yountville.",
-                        "7:30 PM: Dinner at Bouchon Bistro (Classic French comfort by Thomas Keller).",
+                        f"3:00 PM: Check in to {hotel_name}. Unwind and settle in.",
+                        f"5:30 PM: Golden hour exploration: {a1}.",
+                        f"7:30 PM: Dinner at {d1}.",
                     ],
                 },
                 {
                     "day": 2,
-                    "title": "Panoramic Vista Hike, Wine Caves & Vineyard Dinner",
+                    "title": "Scenic Highlights, Nature & Fine Dining",
                     "events": [
-                        "9:30 AM: Scenic couple's hike at Westwood Hills Park (3-mile loop with valley views).",
-                        "12:30 PM: Al fresco lunch at Farmstead at Long Meadow Ranch.",
-                        "2:30 PM: Private candlelit cave tour & sparkling wine tasting at Schramsberg Vineyards.",
-                        "7:30 PM: Romantic Italian dinner at Ciccio in Yountville.",
+                        f"9:30 AM: Morning excursion: {a2}.",
+                        f"12:30 PM: Al fresco lunch at {l1}.",
+                        f"2:30 PM: Signature experience: {a3}.",
+                        f"7:30 PM: Romantic dinner at {d2}.",
                     ],
                 },
                 {
                     "day": 3,
-                    "title": "Organic Veranda Tasting & Leisurely Departure",
+                    "title": "Morning Sightseeing & Leisurely Departure",
                     "events": [
-                        "10:30 AM: Veranda porch tasting overlooking organic heirloom gardens at Frog's Leap.",
-                        "1:00 PM: Artisan picnic lunch before heading home refreshed.",
+                        f"10:30 AM: Relaxed morning scenery and sights around {destination}.",
+                        "1:00 PM: Farewell lunch before heading home refreshed.",
                     ],
                 },
             ],

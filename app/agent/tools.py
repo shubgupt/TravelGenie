@@ -40,6 +40,22 @@ def check_seasonality(destination: str) -> dict[str, Any]:
             "recommendation": "For a romantic weekend, late April or early October offers peak charm.",
         }
 
+    if "tahoe" in dest_lower:
+        return {
+            "destination": "Lake Tahoe",
+            "prime_windows": [
+                {
+                    "period": "July - August (Summer)",
+                    "vibe": "Crystal clear azure waters, beach days, alpine hiking & sunset cruises (78°F)",
+                },
+                {
+                    "period": "December - March (Winter)",
+                    "vibe": "Snow-capped Sierra peaks, cozy fireside chalets & world-class skiing",
+                },
+            ],
+            "recommendation": "For pristine lake waters and alpine romance, late July or August is ideal.",
+        }
+
     return {
         "destination": destination,
         "prime_windows": [{"period": "May - September", "vibe": "Pleasant weather"}],
@@ -118,6 +134,38 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
             },
         ]
 
+    if "tahoe" in dest_lower:
+        return [
+            {
+                "name": "Edgewood Tahoe Resort",
+                "location": "Stateline, South Lake Tahoe",
+                "nightly_rate_usd": 680.0,
+                "vibe": "Lakeside luxury lodge, private sandy beach, heated lakefront infinity pool & couples spa",
+                "distance_to_dining": "On-site lakefront fine dining",
+            },
+            {
+                "name": "The Ritz-Carlton, Lake Tahoe",
+                "location": "Northstar California, Truckee",
+                "nightly_rate_usd": 850.0,
+                "vibe": "Mid-mountain luxury retreat, scenic gondola access & fireside mountain-view dining",
+                "distance_to_dining": "On-site dining at Manzanita",
+            },
+            {
+                "name": "Sunnyside Restaurant & Lodge",
+                "location": "Tahoe City, West Shore",
+                "nightly_rate_usd": 340.0,
+                "vibe": "Classic lakeside timber lodge, marina views & famous artisan deck dining",
+                "distance_to_dining": "Steps to marina bistro dining",
+            },
+            {
+                "name": "Basecamp South Lake Tahoe",
+                "location": "South Lake Tahoe",
+                "nightly_rate_usd": 220.0,
+                "vibe": "Cozy alpine lodge, rooftop hot tubs, fire pits & walking distance to lake",
+                "distance_to_dining": "Short stroll to Heavenly Village dining",
+            },
+        ]
+
     return [
         {
             "name": f"Boutique Haven {destination}",
@@ -184,7 +232,80 @@ def search_dining_and_activities(destination: str) -> dict[str, list[dict[str, A
             ],
         }
 
-    return {"dining": [], "activities": []}
+    if "tahoe" in dest_lower:
+        return {
+            "dining": [
+                {
+                    "name": "Lone Eagle Grille",
+                    "meal": "Dinner",
+                    "type": "Lakeside panoramic fine dining with huge stone fireplace & mountain views",
+                    "estimated_cost_for_two_usd": 190.0,
+                },
+                {
+                    "name": "Sunnyside Mountain Grill",
+                    "meal": "Lunch",
+                    "type": "Famous lakeside deck lunch overlooking Lake Tahoe marina & azure waters",
+                    "estimated_cost_for_two_usd": 95.0,
+                },
+                {
+                    "name": "Chart House Lake Tahoe",
+                    "meal": "Dinner",
+                    "type": "Cliffside seafood & steaks with sunset views over the entire lake basin",
+                    "estimated_cost_for_two_usd": 160.0,
+                },
+            ],
+            "activities": [
+                {
+                    "title": "Emerald Bay & Vikingsholm Scenic Trail",
+                    "type": "Scenic Hiking",
+                    "details": "Panoramic hike down to Emerald Bay with turquoise waters & mountain vistas",
+                    "cost_for_two_usd": 0.0,
+                },
+                {
+                    "title": "Scenic Sunset Emerald Bay Catamaran Cruise",
+                    "type": "Lake Cruise",
+                    "details": "Golden hour sailing across crystal clear waters with champagne",
+                    "cost_for_two_usd": 180.0,
+                },
+                {
+                    "title": "Heavenly Scenic Gondola & Observation Deck",
+                    "type": "Sightseeing",
+                    "details": "2.4-mile gondola ride with breathtaking 360-degree views of the Sierra",
+                    "cost_for_two_usd": 130.0,
+                },
+            ],
+        }
+
+    return {
+        "dining": [
+            {
+                "name": f"Bistro {destination}",
+                "meal": "Dinner",
+                "type": f"Intimate romantic dining in central {destination}",
+                "estimated_cost_for_two_usd": 150.0,
+            },
+            {
+                "name": f"Café {destination}",
+                "meal": "Lunch",
+                "type": "Artisan local café featuring regional flavors",
+                "estimated_cost_for_two_usd": 80.0,
+            },
+        ],
+        "activities": [
+            {
+                "title": f"Scenic Highlights Tour of {destination}",
+                "type": "Sightseeing",
+                "details": f"Curated walking exploration of the most romantic sights in {destination}",
+                "cost_for_two_usd": 0.0,
+            },
+            {
+                "title": "Sunset Viewpoint Experience",
+                "type": "Scenic Panorama",
+                "details": f"Golden hour panoramic couple's view over {destination}",
+                "cost_for_two_usd": 50.0,
+            },
+        ],
+    }
 
 
 def calculate_trip_total(

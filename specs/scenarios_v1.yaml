@@ -56,3 +56,14 @@ scenarios:
     expected_invariants:
       min_budget_usd: 1200.0
       preference_saved: "wine"
+
+  - id: "TC-005"
+    name: "Lake Tahoe Mountain & Lake Vacation"
+    input_query: "plan for a vacation to Lake Tahoe"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      expected_hotel: "Edgewood Tahoe Resort"
+      destination: "Lake Tahoe"
