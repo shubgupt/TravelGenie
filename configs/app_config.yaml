@@ -1,0 +1,42 @@
+# =============================================================================
+#  Filename: configs/app_config.yaml
+#
+#  Short Description: Application configuration for TravelGenie runtime.
+#
+#  Creation date: 2026-11-18
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+app:
+  name: "TravelGenie"
+  version: "0.1.0"
+  environment: "development"
+  debug: true
+
+server:
+  host: "0.0.0.0"
+  port: 8000
+  cors_origins:
+    - "http://localhost:8000"
+    - "http://127.0.0.1:8000"
+
+security:
+  jwt_algorithm: "HS256"
+  access_token_expire_minutes: 60
+  secret_key: "development_secret_key_change_in_production"
+
+storage:
+  database_path: "data/travelgenie_memory.db"
+  cache_dir: ".travel_cache"
+  embedding_model: "BAAI/bge-small-en-v1.5"
+
+agent:
+  max_history_turns: 15
+  top_k_memories: 3
+  cache_ttl_seconds: 3600
+
+llm:
+  api_base: "http://10.0.10.70:8000/v1"
+  model: "openai/gpt-oss-20b"
+  strong_model: "openai/gpt-oss-120b"
+  api_key: "sv-openai-api-key"

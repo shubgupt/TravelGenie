@@ -1,0 +1,58 @@
+# =============================================================================
+#  Filename: specs/scenarios_v1.yaml
+#
+#  Short Description: Executable specification matrix for TravelGenie planner scenarios.
+#
+#  Creation date: 2026-11-19
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+version: "1.0.0"
+domain: "travel_planning"
+
+scenarios:
+  - id: "TC-001"
+    name: "Luxury Romantic Weekend (Unconstrained)"
+    input_query: "Plan a romantic getaway for 2 to Napa"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      min_budget_usd: 1500.0
+      expected_hotel: "Hotel Yountville"
+      required_activity: "Schramsberg Vineyards"
+
+  - id: "TC-002"
+    name: "Single-Night Budget Getaway"
+    input_query: "plan a napa getaway for 2 in under $600 for one night."
+    expected_constraints:
+      nights: 1
+      days_count: 2
+      max_budget_usd: 600.0
+    expected_invariants:
+      max_total_cost_usd: 600.0
+      expected_hotel: "Cedar Gables Inn"
+      free_activity_required: true
+
+  - id: "TC-003"
+    name: "Tight Budget Single Night"
+    input_query: "Napa trip for one night under $500"
+    expected_constraints:
+      nights: 1
+      days_count: 2
+      max_budget_usd: 500.0
+    expected_invariants:
+      max_total_cost_usd: 500.0
+      hotel_nightly_max: 300.0
+
+  - id: "TC-004"
+    name: "Multi-Night Wine Lover Getaway"
+    input_query: "Weekend escape for 2 adults focused on wine caves and romantic dinners"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      min_budget_usd: 1200.0
+      preference_saved: "wine"

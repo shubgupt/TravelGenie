@@ -1,0 +1,55 @@
+# =============================================================================
+#  Filename: .gitignore
+#
+#  Short Description: Git exclusion patterns for Python, venv, caches, and secrets.
+#
+#  Creation date: 2026-11-19
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+# Virtual environments
+.venv/
+env/
+venv/
+ENV/
+
+# Secrets & Environment variables
+.env
+.env.local
+*.pem
+*.key
+
+# Application runtime data & caches
+data/
+.travel_cache/
+*.db
+*.sqlite
+*.sqlite3
+*.db-journal
+
+# Python bytecode & cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Build & distribution
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Testing, coverage & reports
+.pytest_cache/
+.coverage
+htmlcov/
+reports/
+.mypy_cache/
+.ruff_cache/
+
+# IDE & OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*~

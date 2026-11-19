@@ -1,0 +1,35 @@
+# =============================================================================
+#  Filename: docker/compose.prod.yaml
+#
+#  Short Description: Production Docker Compose configuration with resource limits.
+#
+#  Creation date: 2026-11-18
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=false
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+        reservations:
+          cpus: "0.5"
+          memory: 512M
+    volumes:
+      - prod-storage:/app/data
+      - prod-cache:/app/.travel_cache
+
+volumes:
+  prod-storage:
+  prod-cache:

@@ -1,0 +1,31 @@
+# =============================================================================
+#  Filename: docker/compose.dev.yaml
+#
+#  Short Description: Local development Docker Compose configuration.
+#
+#  Creation date: 2026-11-18
+#  Author: Shubhagam.Gupta
+# =============================================================================
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=true
+      - PYTHONUNBUFFERED=1
+      - SECRET_KEY=dev_secret_key_change_in_production
+    volumes:
+      - ../app:/app/app:ro
+      - ../configs:/app/configs:ro
+      - ../prompts:/app/prompts:ro
+      - dev-storage:/app/data
+      - dev-cache:/app/.travel_cache
+
+volumes:
+  dev-storage:
+  dev-cache:
