@@ -12,6 +12,7 @@
 import psutil
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict
+
 from app.core.config import get_settings
 
 router = APIRouter(tags=["Health"])

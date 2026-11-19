@@ -9,15 +9,18 @@
 
 """Arize Phoenix observability engine integrating OpenTelemetry tracing for LLM and agent spans."""
 
-from contextlib import contextmanager
 import os
 import socket
-from typing import Any, Dict, Generator, Optional
+from collections.abc import Generator
+from contextlib import contextmanager
+from typing import Any
+
 from opentelemetry import trace
 from opentelemetry.trace import Tracer
+
 from app.core.logger import logger
 
-_TRACER: Optional[Tracer] = None
+_TRACER: Tracer | None = None
 _PHOENIX_SESSION: Any = None
 _TRACER_PROVIDER: Any = None
 
@@ -40,7 +43,7 @@ def _is_port_in_use(port: int, host: str = "127.0.0.1") -> bool:
         return False
 
 
-def setup_telemetry(port: int = 6006) -> Optional[str]:
+def setup_telemetry(port: int = 6006) -> str | None:
     """Initializes or connects to an existing Arize Phoenix tracer and UI dashboard.
 
     Args:
@@ -82,9 +85,7 @@ def setup_telemetry(port: int = 6006) -> Optional[str]:
         return ui_url
 
     except Exception as exc:
-        logger.warning(
-            f"Phoenix telemetry notice: {exc}. Fallback OpenTelemetry tracer engaged."
-        )
+        logger.warning(f"Phoenix telemetry notice: {exc}. Fallback OpenTelemetry tracer engaged.")
         _TRACER = trace.get_tracer("travelgenie.fallback")
         return None
 
@@ -104,7 +105,7 @@ def get_tracer() -> Tracer:
 @contextmanager
 def trace_span(
     name: str,
-    attributes: Optional[Dict[str, Any]] = None,
+    attributes: dict[str, Any] | None = None,
     span_kind: str = "AGENT",
 ) -> Generator[trace.Span, None, None]:
     """Context manager for tracing agent execution with OpenInference conventions.

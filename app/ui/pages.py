@@ -9,8 +9,10 @@
 
 """Reactive web interface implementing conversational consultation and live trip canvas."""
 
-from typing import Any, Dict, List
+from typing import Any
+
 from nicegui import ui
+
 from app.agent.planner import TravelGeniePlanner
 from app.core.logger import logger
 from app.memory.sqlite_memory import AsyncVectorMemory
@@ -34,9 +36,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
 
         with ui.row().classes("w-full h-[calc(100vh-80px)] no-wrap gap-4 p-4"):
             # Left Pane: Conversational Chat
-            chat_col = ui.column().classes(
-                "w-1/2 h-full bg-white rounded-xl shadow-md p-4 border border-gray-100"
-            )
+            chat_col = ui.column().classes("w-1/2 h-full bg-white rounded-xl shadow-md p-4 border border-gray-100")
 
             # Right Pane: Interactive Trip Canvas
             canvas_col = ui.column().classes(
@@ -52,9 +52,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
 
 def _render_header() -> None:
     """Renders the top branding and status banner."""
-    with ui.header().classes(
-        "bg-indigo-900 text-white flex items-center justify-between px-6 py-3 shadow"
-    ):
+    with ui.header().classes("bg-indigo-900 text-white flex items-center justify-between px-6 py-3 shadow"):
         with ui.row().classes("items-center gap-2"):
             ui.icon("travel_explore", size="32px").classes("text-emerald-400")
             ui.label("TravelGenie").classes("text-xl font-bold tracking-wide")
@@ -134,7 +132,7 @@ def _render_empty_canvas(container: ui.column) -> None:
             ui.label("Ask TravelGenie to plan your trip!").classes("text-sm text-gray-400")
 
 
-def render_itinerary_canvas(container: ui.column, result: Dict[str, Any]) -> None:
+def render_itinerary_canvas(container: ui.column, result: dict[str, Any]) -> None:
     """Renders the comprehensive trip plan directly inside the right-hand canvas pane.
 
     Args:
@@ -166,7 +164,7 @@ def render_itinerary_canvas(container: ui.column, result: Dict[str, Any]) -> Non
     ui.notify("Updated Trip Canvas with customized plan!", type="positive")
 
 
-def _render_budget_card(budget: Dict[str, float]) -> None:
+def _render_budget_card(budget: dict[str, float]) -> None:
     """Helper to render itemized cost breakdown."""
     with ui.card().classes("w-full bg-emerald-50 border border-emerald-200 p-4 mb-4 shadow-sm"):
         ui.label("💰 Estimated Budget Breakdown (For 2 People)").classes("font-bold text-emerald-800 text-sm")
@@ -177,7 +175,7 @@ def _render_budget_card(budget: Dict[str, float]) -> None:
             ui.label(f"Total: ${budget.get('grand_total_usd', 0):,.2f}").classes("font-bold text-base text-emerald-900")
 
 
-def _render_lodging_card(lodging: Dict[str, Any]) -> None:
+def _render_lodging_card(lodging: dict[str, Any]) -> None:
     """Helper to render selected accommodation card."""
     with ui.card().classes("w-full bg-white border border-gray-200 p-4 mb-4 shadow-sm"):
         with ui.row().classes("items-center justify-between w-full"):
@@ -189,13 +187,13 @@ def _render_lodging_card(lodging: Dict[str, Any]) -> None:
         ui.label(f"🚶 {lodging.get('distance_to_dining', '')}").classes("text-xs text-gray-500 mt-1")
 
 
-def _render_days_accordion(days: List[Dict[str, Any]]) -> None:
+def _render_days_accordion(days: list[dict[str, Any]]) -> None:
     """Helper to render day-by-day collapsible schedule."""
     ui.label("📅 Day-by-Day Schedule").classes("text-lg font-bold text-gray-800 mb-2")
     for day in days:
-        with ui.expansion(
-            f"Day {day.get('day', 1)}: {day.get('title', '')}", icon="event"
-        ).classes("w-full bg-white mb-2 shadow-sm border rounded-lg"):
+        with ui.expansion(f"Day {day.get('day', 1)}: {day.get('title', '')}", icon="event").classes(
+            "w-full bg-white mb-2 shadow-sm border rounded-lg"
+        ):
             for event in day.get("events", []):
                 ui.label(f"• {event}").classes("text-sm text-gray-700 py-1 pl-2")
 
@@ -203,6 +201,7 @@ def _render_days_accordion(days: List[Dict[str, Any]]) -> None:
 def _render_export_actions() -> None:
     """Helper to render WhatsApp and Email export triggers."""
     with ui.row().classes("w-full justify-end gap-3 mt-4 pt-2 border-t"):
+
         def on_whatsapp() -> None:
             ui.notify("📱 Itinerary sent to your WhatsApp successfully!", type="positive")
 

@@ -10,6 +10,7 @@
 """Test suite verifying distinct itinerary and budget synthesis based on user constraints."""
 
 import pytest
+
 from app.agent.planner import TravelGeniePlanner
 from app.memory.sqlite_memory import AsyncVectorMemory
 

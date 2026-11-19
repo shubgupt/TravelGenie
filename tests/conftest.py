@@ -11,8 +11,10 @@
 
 import os
 import tempfile
-from typing import AsyncGenerator
+from collections.abc import AsyncGenerator
+
 import pytest_asyncio
+
 from app.memory.sqlite_memory import AsyncVectorMemory
 
 

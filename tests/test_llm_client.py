@@ -10,6 +10,7 @@
 """Test suite for hosted open-source LLM client integration."""
 
 import pytest
+
 from app.agent.llm_client import LLMClient
 
 

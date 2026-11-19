@@ -11,15 +11,14 @@
 
 import pytest
 from httpx import ASGITransport, AsyncClient
+
 from app.main import app
 
 
 @pytest.mark.asyncio
 async def test_health_endpoint() -> None:
     """Verifies that /v1/health returns status healthy and system metrics."""
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         response = await ac.get("/v1/health")
 
     assert response.status_code == 200
@@ -39,12 +38,10 @@ async def test_trips_create_and_get() -> None:
         "dates": "Oct 16-18, 2026",
         "estimated_total_usd": 2100.0,
         "confirmed_activities": ["Schramsberg Cave Tasting", "Westwood Hills Trail Hike"],
-        "notes": "Anniversary trip"
+        "notes": "Anniversary trip",
     }
 
-    async with AsyncClient(
-        transport=ASGITransport(app=app), base_url="http://test"
-    ) as ac:
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as ac:
         post_res = await ac.post("/v1/trips/", json=trip_payload)
         assert post_res.status_code == 201
 

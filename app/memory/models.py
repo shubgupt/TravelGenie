@@ -9,8 +9,8 @@
 
 """Data models for long-term user memories and working trip context."""
 
-from datetime import datetime, timezone
-from typing import List, Optional
+from datetime import UTC, datetime
+
 from pydantic import BaseModel, ConfigDict, Field
 
 
@@ -19,13 +19,11 @@ class MemoryRecord(BaseModel):
 
     model_config = ConfigDict(strict=True, extra="forbid")
 
-    id: Optional[int] = None
+    id: int | None = None
     user_id: str = Field(..., min_length=1, max_length=128)
     category: str = Field(..., description="e.g. dietary, lodging, loyalty, constraint")
     fact: str = Field(..., min_length=3, max_length=1000)
-    created_at: str = Field(
-        default_factory=lambda: datetime.now(timezone.utc).isoformat()
-    )
+    created_at: str = Field(default_factory=lambda: datetime.now(UTC).isoformat())
 
 
 class ActiveTripState(BaseModel):
@@ -35,12 +33,12 @@ class ActiveTripState(BaseModel):
 
     trip_id: str
     user_id: str
-    destination: Optional[str] = None
-    dates: Optional[str] = None
+    destination: str | None = None
+    dates: str | None = None
     travelers_count: int = Field(default=2, ge=1)
-    budget_usd: Optional[float] = None
-    selected_lodging: Optional[str] = None
-    confirmed_activities: List[str] = Field(default_factory=list)
+    budget_usd: float | None = None
+    selected_lodging: str | None = None
+    confirmed_activities: list[str] = Field(default_factory=list)
     total_estimated_cost_usd: float = Field(default=0.0)
 
     def to_summary(self) -> str:

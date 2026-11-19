@@ -9,10 +9,10 @@
 
 """Asynchronous SQLite vector memory repository using local ONNX FastEmbed embeddings."""
 
-from typing import List, Optional, Tuple
 import aiosqlite
-from fastembed import TextEmbedding
 import numpy as np
+from fastembed import TextEmbedding
+
 from app.core.config import get_settings
 from app.core.logger import logger
 from app.memory.models import MemoryRecord
@@ -21,7 +21,7 @@ from app.memory.models import MemoryRecord
 class AsyncVectorMemory:
     """Manages persistent user memories and similarity searches in SQLite."""
 
-    def __init__(self, db_path: Optional[str] = None) -> None:
+    def __init__(self, db_path: str | None = None) -> None:
         """Initializes the memory store and fast embedding model.
 
         Args:
@@ -46,9 +46,7 @@ class AsyncVectorMemory:
                 );
                 """
             )
-            await db.execute(
-                "CREATE INDEX IF NOT EXISTS idx_mem_user ON user_memories(user_id);"
-            )
+            await db.execute("CREATE INDEX IF NOT EXISTS idx_mem_user ON user_memories(user_id);")
             await db.commit()
         logger.info(f"Initialized async SQLite memory at: {self.db_path}")
 
@@ -90,9 +88,7 @@ class AsyncVectorMemory:
         logger.debug(f"Saved memory [{inserted_id}] for user '{record.user_id}': {record.fact}")
         return inserted_id
 
-    async def retrieve_relevant(
-        self, user_id: str, query: str, top_k: int = 3
-    ) -> List[Tuple[float, str]]:
+    async def retrieve_relevant(self, user_id: str, query: str, top_k: int = 3) -> list[tuple[float, str]]:
         """Finds top-k most relevant user memories via cosine similarity.
 
         Args:
@@ -111,7 +107,7 @@ class AsyncVectorMemory:
         scored = self._rank_records(query_vec, records)
         return scored[:top_k]
 
-    async def _fetch_user_records(self, user_id: str) -> List[Tuple[str, bytes]]:
+    async def _fetch_user_records(self, user_id: str) -> list[tuple[str, bytes]]:
         """Helper to fetch raw memory rows for a given user.
 
         Args:
@@ -127,9 +123,7 @@ class AsyncVectorMemory:
             ) as cursor:
                 return await cursor.fetchall()
 
-    def _rank_records(
-        self, query_vec: np.ndarray, rows: List[Tuple[str, bytes]]
-    ) -> List[Tuple[float, str]]:
+    def _rank_records(self, query_vec: np.ndarray, rows: list[tuple[str, bytes]]) -> list[tuple[float, str]]:
         """Ranks memory rows by cosine similarity against the query vector.
 
         Args:
@@ -143,7 +137,7 @@ class AsyncVectorMemory:
         if q_norm == 0.0:
             return []
 
-        results: List[Tuple[float, str]] = []
+        results: list[tuple[float, str]] = []
         for fact, blob in rows:
             stored_vec = np.frombuffer(blob, dtype=np.float32)
             s_norm = np.linalg.norm(stored_vec)

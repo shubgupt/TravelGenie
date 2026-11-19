@@ -10,6 +10,7 @@
 """Aggregates all version 1 API endpoints under /v1."""
 
 from fastapi import APIRouter
+
 from app.api.v1.endpoints import chat, health, trips
 
 api_router = APIRouter(prefix="/v1")

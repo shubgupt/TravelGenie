@@ -9,11 +9,13 @@
 
 """Consultative agent orchestrating memory recall, tool execution, and dynamic itinerary generation."""
 
+import re
 from collections import deque
 from pathlib import Path
-import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any
+
 from jinja2 import Template
+
 from app.agent.llm_client import LLMClient
 from app.agent.tools import (
     calculate_trip_total,
@@ -39,7 +41,7 @@ class TravelGeniePlanner:
         """
         settings = get_settings()
         self.memory_store = memory_store
-        self.context_buffer: deque[Dict[str, str]] = deque(maxlen=settings.max_history_turns)
+        self.context_buffer: deque[dict[str, str]] = deque(maxlen=settings.max_history_turns)
         self._template = self._load_template()
         self.llm_client = LLMClient()
 
@@ -48,10 +50,10 @@ class TravelGeniePlanner:
         template_file = Path("prompts/travel_itinerary_v1.jinja2")
         if not template_file.is_file():
             return Template("You are TravelGenie. User says: {{ user_query }}")
-        with open(template_file, "r", encoding="utf-8") as f:
+        with open(template_file, encoding="utf-8") as f:
             return Template(f.read())
 
-    def _parse_user_intent(self, message: str) -> Tuple[int, Optional[float]]:
+    def _parse_user_intent(self, message: str) -> tuple[int, float | None]:
         """Extracts desired trip duration in nights and optional budget ceiling from query.
 
         Args:
@@ -71,11 +73,8 @@ class TravelGeniePlanner:
         return nights, budget_max
 
     def _select_lodging_and_budget(
-        self,
-        lodging_options: List[Dict[str, Any]],
-        nights: int,
-        budget_max: Optional[float]
-    ) -> Tuple[Dict[str, Any], Dict[str, float]]:
+        self, lodging_options: list[dict[str, Any]], nights: int, budget_max: float | None
+    ) -> tuple[dict[str, Any], dict[str, float]]:
         """Selects accommodation and calculates itemized expenses matching constraints.
 
         Args:
@@ -107,11 +106,8 @@ class TravelGeniePlanner:
         return selected, summary
 
     async def consult(
-        self,
-        user_id: str,
-        user_message: str,
-        trip_state: Optional[ActiveTripState] = None
-    ) -> Dict[str, Any]:
+        self, user_id: str, user_message: str, trip_state: ActiveTripState | None = None
+    ) -> dict[str, Any]:
         """Executes a consultative turn with memory retrieval and tool orchestration.
 
         Args:
@@ -125,9 +121,13 @@ class TravelGeniePlanner:
         logger.info(f"Processing consultation for user '{user_id}': {user_message[:60]}...")
         self.context_buffer.append({"role": "user", "content": user_message})
 
-        with trace_span("agent.consult", attributes={"input.value": user_message, "user_id": user_id}, span_kind="AGENT") as agent_span:
+        with trace_span(
+            "agent.consult", attributes={"input.value": user_message, "user_id": user_id}, span_kind="AGENT"
+        ) as agent_span:
             # 1. Memory retrieval
-            with trace_span("memory.recall", attributes={"input.value": user_message}, span_kind="RETRIEVER") as mem_span:
+            with trace_span(
+                "memory.recall", attributes={"input.value": user_message}, span_kind="RETRIEVER"
+            ) as mem_span:
                 memories = await self.memory_store.retrieve_relevant(user_id, user_message, top_k=3)
                 memory_facts = [fact for _, fact in memories]
                 mem_span.set_attribute("output.value", "\n".join(memory_facts) or "None recorded")
@@ -144,12 +144,10 @@ class TravelGeniePlanner:
                 seasonality = check_seasonality(destination)
                 lodging_options = search_romantic_lodging(destination)
                 dining_and_acts = search_dining_and_activities(destination)
-                selected_lodging, budget_summary = self._select_lodging_and_budget(
-                    lodging_options, nights, budget_max
-                )
+                selected_lodging, budget_summary = self._select_lodging_and_budget(lodging_options, nights, budget_max)
                 tool_span.set_attribute(
                     "output.value",
-                    f"Selected {selected_lodging['name']} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}"
+                    f"Selected {selected_lodging['name']} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}",
                 )
 
             # 5. Build dynamic day-by-day itinerary
@@ -158,23 +156,27 @@ class TravelGeniePlanner:
                 dining=dining_and_acts.get("dining", []),
                 activities=dining_and_acts.get("activities", []),
                 budget=budget_summary,
-                nights=nights
+                nights=nights,
             )
 
             # 6. Render Jinja2 prompt and query LLM
             dates_label = f"{nights} Night(s) / {nights + 1} Days"
-            budget_label = f"${budget_max:,.2f} maximum budget" if budget_max else f"${budget_summary['grand_total_usd']:,.2f} budget"
+            budget_label = (
+                f"${budget_max:,.2f} maximum budget"
+                if budget_max
+                else f"${budget_summary['grand_total_usd']:,.2f} budget"
+            )
             system_prompt = self._template.render(
-                memories=memory_facts,
-                destination=destination,
-                dates=dates_label,
-                budget=budget_label
+                memories=memory_facts, destination=destination, dates=dates_label, budget=budget_label
             )
 
-            with trace_span("llm.reasoning", attributes={"input.value": user_message, "llm.model_name": self.llm_client.strong_model_name}, span_kind="LLM") as llm_span:
+            with trace_span(
+                "llm.reasoning",
+                attributes={"input.value": user_message, "llm.model_name": self.llm_client.strong_model_name},
+                span_kind="LLM",
+            ) as llm_span:
                 llm_reply = await self.llm_client.generate_response(
-                    system_prompt=system_prompt,
-                    messages=list(self.context_buffer)
+                    system_prompt=system_prompt, messages=list(self.context_buffer)
                 )
                 if llm_reply:
                     llm_span.set_attribute("output.value", llm_reply[:500])
@@ -188,7 +190,7 @@ class TravelGeniePlanner:
                 "reply": final_reply,
                 "itinerary": itinerary,
                 "budget": budget_summary,
-                "recalled_memories": memory_facts
+                "recalled_memories": memory_facts,
             }
 
             self.context_buffer.append({"role": "assistant", "content": response_payload["reply"]})
@@ -206,18 +208,18 @@ class TravelGeniePlanner:
             record = MemoryRecord(
                 user_id=user_id,
                 category="preference",
-                fact="Enjoys romantic weekend getaways focused on wine tastings and scenic nature"
+                fact="Enjoys romantic weekend getaways focused on wine tastings and scenic nature",
             )
             await self.memory_store.add_memory(record)
 
     def _synthesize_consultative_reply(
         self,
-        seasonality: Dict[str, Any],
-        budget: Dict[str, float],
-        memories: List[str],
-        lodging: Dict[str, Any],
+        seasonality: dict[str, Any],
+        budget: dict[str, float],
+        memories: list[str],
+        lodging: dict[str, Any],
         nights: int,
-        budget_max: Optional[float]
+        budget_max: float | None,
     ) -> str:
         """Synthesizes human-grade advisory response text."""
         rec_date = seasonality.get("recommendation", "Spring or Fall")
@@ -240,12 +242,12 @@ class TravelGeniePlanner:
 
     def _build_dynamic_itinerary(
         self,
-        lodging: Dict[str, Any],
-        dining: List[Dict[str, Any]],
-        activities: List[Dict[str, Any]],
-        budget: Dict[str, float],
-        nights: int
-    ) -> Dict[str, Any]:
+        lodging: dict[str, Any],
+        dining: list[dict[str, Any]],
+        activities: list[dict[str, Any]],
+        budget: dict[str, float],
+        nights: int,
+    ) -> dict[str, Any]:
         """Compiles tailored day-by-day plan matching duration and budget constraints."""
         hotel_name = lodging.get("name", "Boutique Lodging")
 
@@ -263,18 +265,18 @@ class TravelGeniePlanner:
                         "events": [
                             f"2:30 PM: Check in to {hotel_name}. Settle in and enjoy the romantic ambiance.",
                             "4:30 PM: Scenic stroll through Napa riverfront and local tasting rooms.",
-                            "7:00 PM: Romantic dinner at Farmstead at Long Meadow Ranch (Farm-to-table vineyard dining)."
-                        ]
+                            "7:00 PM: Romantic dinner at Farmstead at Long Meadow Ranch (Farm-to-table vineyard dining).",
+                        ],
                     },
                     {
                         "day": 2,
                         "title": "Panoramic Vista Hike & Scenic Return",
                         "events": [
                             "9:30 AM: Morning walk and panoramic couple's hike at Westwood Hills Park (Free, sweeping valley views).",
-                            "12:00 PM: Artisan picnic lunch with valley wine before departure."
-                        ]
-                    }
-                ]
+                            "12:00 PM: Artisan picnic lunch with valley wine before departure.",
+                        ],
+                    },
+                ],
             }
 
         # 2-Night Plan (3 Days)
@@ -290,8 +292,8 @@ class TravelGeniePlanner:
                     "events": [
                         f"3:00 PM: Check in to {hotel_name}. Unwind by your private fireplace.",
                         "5:30 PM: Golden hour stroll through downtown Yountville.",
-                        "7:30 PM: Dinner at Bouchon Bistro (Classic French comfort by Thomas Keller)."
-                    ]
+                        "7:30 PM: Dinner at Bouchon Bistro (Classic French comfort by Thomas Keller).",
+                    ],
                 },
                 {
                     "day": 2,
@@ -300,16 +302,16 @@ class TravelGeniePlanner:
                         "9:30 AM: Scenic couple's hike at Westwood Hills Park (3-mile loop with valley views).",
                         "12:30 PM: Al fresco lunch at Farmstead at Long Meadow Ranch.",
                         "2:30 PM: Private candlelit cave tour & sparkling wine tasting at Schramsberg Vineyards.",
-                        "7:30 PM: Romantic Italian dinner at Ciccio in Yountville."
-                    ]
+                        "7:30 PM: Romantic Italian dinner at Ciccio in Yountville.",
+                    ],
                 },
                 {
                     "day": 3,
                     "title": "Organic Veranda Tasting & Leisurely Departure",
                     "events": [
                         "10:30 AM: Veranda porch tasting overlooking organic heirloom gardens at Frog's Leap.",
-                        "1:00 PM: Artisan picnic lunch before heading home refreshed."
-                    ]
-                }
-            ]
+                        "1:00 PM: Artisan picnic lunch before heading home refreshed.",
+                    ],
+                },
+            ],
         }

@@ -9,11 +9,13 @@
 
 """Security module enforcing Argon2id password hashing and JWT token processing."""
 
-from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, Optional
+from datetime import UTC, datetime, timedelta
+from typing import Any
+
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
 from jose import JWTError, jwt
+
 from app.core.config import get_settings
 from app.core.logger import logger
 
@@ -53,8 +55,8 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 def create_access_token(
     subject: str,
-    claims: Optional[Dict[str, Any]] = None,
-    expires_delta: Optional[timedelta] = None,
+    claims: dict[str, Any] | None = None,
+    expires_delta: timedelta | None = None,
 ) -> str:
     """Creates a signed JSON Web Token (JWT).
 
@@ -67,11 +69,11 @@ def create_access_token(
         Encoded and signed JWT string.
     """
     settings = get_settings()
-    now_utc = datetime.now(timezone.utc)
+    now_utc = datetime.now(UTC)
     duration = expires_delta or timedelta(minutes=settings.access_token_expire_minutes)
     expire_time = now_utc + duration
 
-    payload: Dict[str, Any] = {
+    payload: dict[str, Any] = {
         "sub": subject,
         "iat": int(now_utc.timestamp()),
         "exp": int(expire_time.timestamp()),
@@ -82,7 +84,7 @@ def create_access_token(
     return jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
 
 
-def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
+def decode_access_token(token: str) -> dict[str, Any] | None:
     """Decodes and validates a JSON Web Token.
 
     Args:
@@ -93,9 +95,7 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
     """
     settings = get_settings()
     try:
-        payload = jwt.decode(
-            token, settings.secret_key, algorithms=[settings.jwt_algorithm]
-        )
+        payload = jwt.decode(token, settings.secret_key, algorithms=[settings.jwt_algorithm])
         return payload
     except JWTError as err:
         logger.debug(f"JWT decode failure: {err}")

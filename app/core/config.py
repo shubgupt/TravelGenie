@@ -11,7 +11,8 @@
 
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, List
+from typing import Any
+
 import yaml
 from pydantic import ConfigDict, Field
 from pydantic_settings import BaseSettings
@@ -34,7 +35,7 @@ class Settings(BaseSettings):
 
     host: str = Field(default="0.0.0.0")
     port: int = Field(default=8000)
-    cors_origins: List[str] = Field(default_factory=lambda: ["*"])
+    cors_origins: list[str] = Field(default_factory=lambda: ["*"])
 
     jwt_algorithm: str = Field(default="HS256")
     access_token_expire_minutes: int = Field(default=60)
@@ -65,7 +66,7 @@ def _load_yaml_config(config_path: Path) -> dict[str, Any]:
     """
     if not config_path.is_file():
         return {}
-    with open(config_path, "r", encoding="utf-8") as f:
+    with open(config_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return data or {}
 

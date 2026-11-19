@@ -11,9 +11,12 @@
 
 import hashlib
 import json
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable
+from typing import Any
+
 from diskcache import Cache
+
 from app.core.config import get_settings
 from app.core.logger import logger
 

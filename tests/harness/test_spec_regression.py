@@ -10,15 +10,17 @@
 """Spec-driven test harness executing declarative YAML scenarios and asserting domain invariants."""
 
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any
+
 import pytest
 import yaml
+
 from app.agent.planner import TravelGeniePlanner
 from app.core.logger import logger
 from app.memory.sqlite_memory import AsyncVectorMemory
 
 
-def load_scenarios() -> List[Dict[str, Any]]:
+def load_scenarios() -> list[dict[str, Any]]:
     """Loads all test cases from the executable specification file.
 
     Returns:
@@ -27,7 +29,7 @@ def load_scenarios() -> List[Dict[str, Any]]:
     spec_path = Path("specs/scenarios_v1.yaml")
     if not spec_path.is_file():
         return []
-    with open(spec_path, "r", encoding="utf-8") as f:
+    with open(spec_path, encoding="utf-8") as f:
         data = yaml.safe_load(f)
     return data.get("scenarios", [])
 
@@ -38,7 +40,7 @@ _SCENARIOS = load_scenarios()
 @pytest.mark.asyncio
 @pytest.mark.parametrize("scenario", _SCENARIOS, ids=lambda s: s["id"])
 async def test_scenario_specification_compliance(
-    scenario: Dict[str, Any],
+    scenario: dict[str, Any],
     temp_memory_store: AsyncVectorMemory,
 ) -> None:
     """Verifies that the agent satisfies all constraints and invariants specified in scenarios_v1.yaml.

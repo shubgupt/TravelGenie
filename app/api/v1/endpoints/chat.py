@@ -9,16 +9,18 @@
 
 """Conversational endpoint connecting user queries to TravelGeniePlanner."""
 
-from typing import Any, Dict, List, Optional
+from typing import Any
+
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, ConfigDict, Field
+
 from app.agent.planner import TravelGeniePlanner
 from app.core.logger import logger
 from app.memory.sqlite_memory import AsyncVectorMemory
 
 router = APIRouter(prefix="/chat", tags=["Consultation"])
 
-_memory_singleton: Optional[AsyncVectorMemory] = None
+_memory_singleton: AsyncVectorMemory | None = None
 
 
 async def get_memory_store() -> AsyncVectorMemory:
@@ -52,9 +54,9 @@ class ChatConsultResponse(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     reply: str
-    itinerary: Dict[str, Any]
-    budget: Dict[str, float]
-    recalled_memories: List[str]
+    itinerary: dict[str, Any]
+    budget: dict[str, float]
+    recalled_memories: list[str]
 
 
 @router.post("/consult", response_model=ChatConsultResponse)

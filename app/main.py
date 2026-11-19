@@ -9,11 +9,13 @@
 
 """Main application entrypoint configuring FastAPI, CORS, API routers, and NiceGUI."""
 
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
-from typing import AsyncGenerator
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from nicegui import app as nicegui_app, ui
+from nicegui import ui
+
 from app.api.v1.api import api_router
 from app.core.config import get_settings
 from app.core.logger import logger
@@ -61,6 +63,7 @@ ui.run_with(app, mount_path="/")
 
 if __name__ == "__main__":
     import uvicorn
+
     uvicorn.run(
         "app.main:app",
         host=_settings.host,

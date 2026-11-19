@@ -9,15 +9,15 @@
 
 """Trip persistence and itinerary state endpoints."""
 
-from typing import Dict, List, Optional
 from fastapi import APIRouter, HTTPException, status
 from pydantic import BaseModel, ConfigDict, Field
+
 from app.core.logger import logger
 
 router = APIRouter(prefix="/trips", tags=["Trips"])
 
 # In-memory trip store for active sessions (persisted to DB in Milestone 2)
-_ACTIVE_TRIPS: Dict[str, "TripDetailsResponse"] = {}
+_ACTIVE_TRIPS: dict[str, "TripDetailsResponse"] = {}
 
 
 class TripDetailsResponse(BaseModel):
@@ -30,8 +30,8 @@ class TripDetailsResponse(BaseModel):
     destination: str
     dates: str
     estimated_total_usd: float
-    confirmed_activities: List[str] = Field(default_factory=list)
-    notes: Optional[str] = None
+    confirmed_activities: list[str] = Field(default_factory=list)
+    notes: str | None = None
 
 
 @router.get("/{trip_id}", response_model=TripDetailsResponse)
