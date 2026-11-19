@@ -121,7 +121,8 @@ class AsyncVectorMemory:
                 "SELECT fact, embedding FROM user_memories WHERE user_id = ?",
                 (user_id,),
             ) as cursor:
-                return await cursor.fetchall()
+                rows = await cursor.fetchall()
+                return [(str(row[0]), bytes(row[1])) for row in rows]
 
     def _rank_records(self, query_vec: np.ndarray, rows: list[tuple[str, bytes]]) -> list[tuple[float, str]]:
         """Ranks memory rows by cosine similarity against the query vector.

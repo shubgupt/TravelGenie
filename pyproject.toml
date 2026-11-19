@@ -91,4 +91,5 @@ warn_redundant_casts = true
 [tool.pytest.ini_options]
 minversion = "8.0"
 addopts = "-ra -q --asyncio-mode=auto --junitxml=reports/junit.xml"
+asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]

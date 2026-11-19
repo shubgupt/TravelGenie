@@ -14,14 +14,14 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import ConfigDict, Field
-from pydantic_settings import BaseSettings
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     """Immutable application settings container."""
 
-    model_config = ConfigDict(
+    model_config = SettingsConfigDict(
         strict=True,
         extra="ignore",
         env_file=".env",

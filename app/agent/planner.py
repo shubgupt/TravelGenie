@@ -87,7 +87,10 @@ class TravelGeniePlanner:
         """
         # Case A: Budget constrained (e.g. Under $600 for 1 night)
         if budget_max and budget_max <= 750.0:
-            affordable = [h for h in lodging_options if h["nightly_rate_usd"] * nights <= budget_max * 0.65]
+            affordable = sorted(
+                [h for h in lodging_options if h["nightly_rate_usd"] * nights <= budget_max * 0.65],
+                key=lambda x: x["nightly_rate_usd"],
+            )
             selected = affordable[0] if affordable else lodging_options[-1]
             lodging_cost = selected["nightly_rate_usd"] * nights
             dining_cost = 130.0 if nights == 1 else 250.0
@@ -193,7 +196,7 @@ class TravelGeniePlanner:
                 "recalled_memories": memory_facts,
             }
 
-            self.context_buffer.append({"role": "assistant", "content": response_payload["reply"]})
+            self.context_buffer.append({"role": "assistant", "content": str(final_reply)})
             return response_payload
 
     async def _auto_save_preferences(self, user_id: str, message: str) -> None:
