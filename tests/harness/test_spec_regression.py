@@ -89,3 +89,16 @@ async def test_scenario_specification_compliance(
         assert invariants["destination"].lower() in itin["destination"].lower(), (
             f"[{scenario['id']}] Expected destination '{invariants['destination']}', got '{itin['destination']}'"
         )
+
+    # 6. Assert Required Activity invariant (if specified)
+    if invariants.get("required_activity") is not None:
+        all_activities = " ".join([event for day in itin["days"] for event in day["events"]])
+        assert invariants["required_activity"].lower() in all_activities.lower(), (
+            f"[{scenario['id']}] Expected activity '{invariants['required_activity']}' not found in itinerary days"
+        )
+
+    # 7. Assert Safety Advisory Active invariant (if specified)
+    if invariants.get("safety_advisory_active"):
+        assert result.get("safety_advisory") is not None, (
+            f"[{scenario['id']}] Expected safety advisory payload in result, got None"
+        )

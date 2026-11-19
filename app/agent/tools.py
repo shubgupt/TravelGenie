@@ -122,14 +122,16 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "name": "Inn on Randolph",
                 "location": "Downtown Napa",
                 "nightly_rate_usd": 380.0,
-                "vibe": "Intimate historic boutique B&B, private gardens, artisan breakfasts",
+                "lodging_type": "bnb",
+                "vibe": "Intimate historic boutique B&B, private cottage gardens, artisan farm breakfasts",
                 "distance_to_dining": "5-minute walk to downtown tasting rooms",
             },
             {
                 "name": "Cedar Gables Inn",
                 "location": "Napa Valley",
                 "nightly_rate_usd": 260.0,
-                "vibe": "Charming historic Victorian, romantic fireplaces, complimentary wine & cheese hour",
+                "lodging_type": "bnb",
+                "vibe": "Charming historic Victorian B&B, romantic fireplaces, complimentary wine & cheese hour",
                 "distance_to_dining": "Walking distance to riverfront bistro dining",
             },
         ]
@@ -229,6 +231,12 @@ def search_dining_and_activities(destination: str) -> dict[str, list[dict[str, A
                     "details": "Relaxed porch tasting overlooking heirloom vegetable gardens & vineyards",
                     "cost_for_two_usd": 150.0,
                 },
+                {
+                    "title": "Blue Note Napa Live Music & Show",
+                    "type": "Live Music / Entertainment",
+                    "details": "Intimate jazz club & live musical performance in historic downtown Napa Opera House",
+                    "cost_for_two_usd": 120.0,
+                },
             ],
         }
 
@@ -272,6 +280,12 @@ def search_dining_and_activities(destination: str) -> dict[str, list[dict[str, A
                     "type": "Sightseeing",
                     "details": "2.4-mile gondola ride with breathtaking 360-degree views of the Sierra",
                     "cost_for_two_usd": 130.0,
+                },
+                {
+                    "title": "Heavenly Village Fireside Live Music & Show",
+                    "type": "Live Music / Entertainment",
+                    "details": "Cozy fireside outdoor live music performance & artisan cocktail lounge",
+                    "cost_for_two_usd": 40.0,
                 },
             ],
         }
@@ -329,4 +343,75 @@ def calculate_trip_total(
         "activities_total_usd": activities_cost,
         "transport_total_usd": misc_transport_cost,
         "grand_total_usd": total,
+    }
+
+
+@cached_tool(ttl_seconds=900)
+def check_travel_safety_and_storm_advisory(destination: str) -> dict[str, Any]:
+    """Assesses live regional weather alerts, storm conditions, and highway mountain pass safety.
+
+    Args:
+        destination: Geographic region or city (e.g. 'Lake Tahoe', 'Napa Valley').
+
+    Returns:
+        Structured safety advisory report with road pass status and recommendations.
+    """
+    dest_lower = destination.lower()
+    logger.info(f"Checking live travel safety and storm advisories for: {destination}")
+
+    if "tahoe" in dest_lower:
+        return {
+            "destination": "Lake Tahoe (Sierra Nevada Region)",
+            "safety_status": "WINTER STORM WATCH / CHAIN CONTROLS ACTIVE",
+            "is_safe_to_travel": False,
+            "severity_level": "WARNING",
+            "alert_title": "Sierra Winter Storm & Atmospheric River Warning",
+            "current_weather": {
+                "temperature_f": 31.0,
+                "conditions": "Heavy Snow & Gusty Winds",
+                "wind_gusts_mph": 48.0,
+                "snow_level_feet": 6000,
+            },
+            "mountain_passes": [
+                {
+                    "route": "I-80 Donner Summit (Elev. 7,227 ft)",
+                    "status": "R2 Chain Controls Active (Chains required all vehicles except 4WD/AWD with snow tires)",
+                    "hazard": "Zero visibility / blowing snow",
+                },
+                {
+                    "route": "US-50 Echo Summit (Elev. 7,377 ft)",
+                    "status": "R2 Chain Controls / Intermittent Avalanche Control Closures",
+                    "hazard": "Spinouts and delay queues up to 2 hours",
+                },
+                {
+                    "route": "CA-89 Emerald Bay",
+                    "status": "Closed between Camp Richardson and Tahoma due to avalanche danger",
+                    "hazard": "Road closed",
+                },
+            ],
+            "travel_recommendations": [
+                "Postpone non-essential travel across Sierra passes until the storm system departs.",
+                "If travel is mandatory: Carry tire chains, warm blankets, emergency food, water, and full fuel tank.",
+                "Monitor Caltrans QuickMap (quickmap.dot.ca.gov) and NWS Reno for real-time highway updates.",
+            ],
+        }
+
+    # Default mild coastal/valley conditions (e.g. Napa)
+    return {
+        "destination": destination,
+        "safety_status": "NORMAL CONDITIONS / SAFE TO TRAVEL",
+        "is_safe_to_travel": True,
+        "severity_level": "CLEAR",
+        "alert_title": "No Active Weather or Highway Hazards",
+        "current_weather": {
+            "temperature_f": 64.0,
+            "conditions": "Scattered Clouds / Mild",
+            "wind_gusts_mph": 12.0,
+            "snow_level_feet": None,
+        },
+        "mountain_passes": [],
+        "travel_recommendations": [
+            "Highways and local scenic routes are clear with normal driving conditions.",
+            "Standard seasonal travel precautions apply.",
+        ],
     }

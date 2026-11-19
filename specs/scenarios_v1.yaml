@@ -67,3 +67,38 @@ scenarios:
     expected_invariants:
       expected_hotel: "Edgewood Tahoe Resort"
       destination: "Lake Tahoe"
+
+  - id: "TC-006"
+    name: "Napa Romantic B&B with Live Music & Wine"
+    input_query: "Plan a romantic trip to Napa for 2 I prefer wine tasting a B&B some activities and some time to enjoy music or show together."
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      expected_hotel: "Inn on Randolph"
+      required_activity: "Blue Note Napa"
+      destination: "Napa Valley"
+
+  - id: "TC-007"
+    name: "Lake Tahoe Pivot under $1000 Budget"
+    input_query: "Its too expensive my budget is only $1000 this time. How about the same trip but to Lake Tahoe"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: 1000.0
+    expected_invariants:
+      max_total_cost_usd: 1000.0
+      expected_hotel: "Basecamp South Lake Tahoe"
+      destination: "Lake Tahoe"
+
+  - id: "TC-008"
+    name: "Lake Tahoe Weather & Winter Storm Travel Safety"
+    input_query: "what is the weather in Lake Tahoe today. Is it safe to travel there since we have storm coming in westcoast"
+    expected_constraints:
+      nights: 2
+      days_count: 3
+      max_budget_usd: null
+    expected_invariants:
+      destination: "Lake Tahoe"
+      safety_advisory_active: true
