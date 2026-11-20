@@ -35,6 +35,15 @@
 | **BUG-015** | Security AST | Bandit flagged `B310` (urlopen) and `B104` (0.0.0.0 bind) | Local `bandit -ll` scan | Medium | Resolved |
 | **BUG-016** | Security | Private endpoint IP leaked in repo & logs | Security audit / User request | High | Resolved |
 | **BUG-017** | Agent Planner | Destination hardcoded to Napa; ignored Lake Tahoe | Multi-destination testing | High | Resolved |
+| **BUG-018** | Agent Planner | Inability to adapt to budget shifts and follow-ups | Multi-turn prompt testing | High | Resolved |
+| **BUG-019** | Frontend / UI | Raw markdown asterisks visible in chat bubbles | User feedback | Low | Resolved |
+| **BUG-020** | Frontend / UI | Right canvas horizontal spillage on viewport resize | User feedback | Medium | Resolved |
+| **BUG-021** | Frontend / UI | Universal CSS rule overriding Material Icon ligatures | User screenshot inspection | High | Resolved |
+| **BUG-022** | Memory / Agent | SQLite preference memory duplication in responses | User screenshot inspection | Medium | Resolved |
+| **BUG-023** | Frontend / UI | Accordion expansion disappearance on deep scroll | User feedback | Medium | Resolved |
+| **BUG-024** | Architecture / UI | NiceGUI header element nested inside row container | Runtime 500 crash log | Critical | Resolved |
+| **BUG-025** | Frontend / UI | Missing dedicated dining & activities spotlights | User feedback | Medium | Resolved |
+| **BUG-026** | Frontend / UI | Right canvas horizontal spill & missing lodging carousel buttons | User feedback & screenshot inspection | High | Resolved |
 
 ---
 
@@ -189,6 +198,16 @@
 * **How Found:** User reported: "The right pane is still not ok. The Dining and activities views are not presented."
 * **Impact:** Travelers could not see why specific restaurants were recommended or view itemized pricing/cuisine for meals and excursions.
 * **How Fixed:** Implemented `_render_dining_spotlight()` and `_render_activities_spotlight()`, showcasing cuisine, meal type, price tier, budget gem badges, and menu links.
+
+### BUG-026: Right Canvas Horizontal Spillage & Missing Lodging Carousel Navigation
+* **The Problem:** The right-hand canvas spilled beyond the viewport right boundary, causing an undesirable window-level horizontal/vertical scrollbar. Additionally, the lodging options card displayed only a single property with no visible navigation buttons or indicators to view the other handpicked lodging options.
+* **How Found:** User feedback with screenshot inspection (`media_1795135762722_98130498.jpg`).
+* **Impact:** Broken right canvas alignment, unpleasant full-window scrolling, and inability for travelers to view and select alternative curated hotel accommodations.
+* **How Fixed:**
+  1. Replaced `w-1/2` on columns with `flex-1 min-w-0` inside a `box-border overflow-hidden` row container and added strict `html, body { height: 100vh !important; max-height: 100vh !important; overflow: hidden !important; }`.
+  2. Implemented dedicated `.canvas-scroll-container` (`overflow-y: scroll !important; overflow-x: hidden !important;`) with custom Aperol-orange styling directly inside the right pane.
+  3. Added prominent navigation controls to lodging slideshow: `< Previous Stay` and `Next Stay >` arrow buttons, live `Stay X of Y` indicator, quick-jump stay selection pills (`1. Inn on Randolph`, `2. Hotel Yountville`, etc.), Quasar `control-color="orange-9"`, and unique `slide_{idx}` bindings with `on_value_change`.
+
 
 
 

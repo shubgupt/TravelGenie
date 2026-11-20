@@ -73,6 +73,50 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     font-size: 15px;
                     letter-spacing: -0.01em;
                 }
+                html, body {
+                    height: 100vh !important;
+                    max-height: 100vh !important;
+                    overflow: hidden !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                }
+                .canvas-scroll-container {
+                    overflow-y: scroll !important;
+                    overflow-x: hidden !important;
+                    scrollbar-width: thin;
+                    scrollbar-color: #FF5A36 #F1F5F9;
+                }
+                .canvas-scroll-container::-webkit-scrollbar {
+                    width: 8px;
+                }
+                .canvas-scroll-container::-webkit-scrollbar-track {
+                    background: #F1F5F9;
+                    border-radius: 4px;
+                }
+                .canvas-scroll-container::-webkit-scrollbar-thumb {
+                    background: #FF5A36;
+                    border-radius: 4px;
+                }
+                .canvas-scroll-container::-webkit-scrollbar-thumb:hover {
+                    background: #EA580C;
+                }
+                .chat-scroll-container {
+                    overflow-y: auto !important;
+                    overflow-x: hidden !important;
+                    scrollbar-width: thin;
+                    scrollbar-color: #CBD5E1 #F8FAFC;
+                }
+                .chat-scroll-container::-webkit-scrollbar {
+                    width: 6px;
+                }
+                .chat-scroll-container::-webkit-scrollbar-track {
+                    background: #F8FAFC;
+                    border-radius: 3px;
+                }
+                .chat-scroll-container::-webkit-scrollbar-thumb {
+                    background: #CBD5E1;
+                    border-radius: 3px;
+                }
                 .q-icon, .material-icons, [class*="material-icons"] {
                     font-family: 'Material Icons', 'Material Icons Outlined', 'Material Icons Round' !important;
                     font-style: normal;
@@ -121,7 +165,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
         # Page background: Warm Italian sunset espresso atmosphere
         ui.query("body").style(
             "background: radial-gradient(circle at 15% 15%, #231612 0%, #17110F 55%, #0D0A09 100%); "
-            "margin: 0; padding: 0; min-height: 100vh;"
+            "margin: 0; padding: 0; height: 100vh; max-height: 100vh; overflow: hidden;"
         )
 
         # In-memory itinerary history for fast back/forward switching
@@ -131,17 +175,19 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
         # Top-level header MUST be a direct child of page content (not nested in ui.row)
         _render_header(planner, canvas_holder, session_history)
 
-        with ui.row().classes("w-full h-[calc(100vh-68px)] no-wrap gap-4 p-4 max-w-full"):
+        with ui.row().classes(
+            "w-full h-[calc(100vh-64px)] max-h-[calc(100vh-64px)] no-wrap gap-4 p-4 overflow-hidden box-border"
+        ):
             # Left Pane: Conversational Chat (Frosted Glass with warm cream tint)
             chat_col = ui.column().classes(
-                "w-1/2 h-full bg-white/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200 "
-                "flex flex-col max-w-[50%]"
+                "flex-1 min-w-0 h-full max-h-full bg-white/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200 "
+                "flex flex-col overflow-hidden"
             )
 
-            # Right Pane: Interactive Trip Canvas (Generous padding, clean vertical scroll)
+            # Right Pane: Interactive Trip Canvas (Dedicated vertical scrollbar, zero horizontal spill)
             canvas_col = ui.column().classes(
-                "w-1/2 h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 "
-                "overflow-y-auto overflow-x-hidden max-w-[50%] flex flex-col pb-28"
+                "flex-1 min-w-0 h-full max-h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 "
+                "overflow-y-scroll overflow-x-hidden flex flex-col pb-28 canvas-scroll-container"
             )
             canvas_holder.append(canvas_col)
 
@@ -498,19 +544,80 @@ def _render_lodging_carousel(
     if not options:
         options = [current_selected] if current_selected else []
 
+    total_options = len(options)
+
+    # 1. Slideshow Header with Prominent Navigation Arrows & Counter
     with ui.row().classes("items-center justify-between w-full mb-2"):
         with ui.row().classes("items-center gap-2"):
             ui.icon("hotel", size="22px").classes("text-orange-500")
-            ui.label("Handpicked Lodging Options (Slideshow)").classes("font-bold text-stone-900 text-sm")
-        ui.label(f"{len(options)} Curated Stays").classes("text-xs text-stone-400 font-semibold")
+            ui.label("Handpicked Lodging Options").classes("font-bold text-stone-900 text-sm")
+            ui.badge(f"{total_options} Stays", color="orange-100").classes(
+                "text-xs text-orange-950 font-bold px-2 py-0.5 border border-orange-200"
+            )
 
-    # Interactive Slide-over Carousel Container
-    carousel = ui.carousel(animated=True, arrows=True, navigation=True).classes(
-        "w-full h-80 rounded-2xl bg-white border border-stone-200 shadow-sm mb-4"
+        with ui.row().classes("items-center gap-1.5"):
+            prev_btn = (
+                ui.button(icon="arrow_back")
+                .props("outline dense round color=orange size=sm")
+                .classes("border-orange-300 text-orange-600 bg-orange-50 hover:bg-orange-100 shadow-sm cursor-pointer")
+                .tooltip("Previous Stay Option")
+            )
+            counter_label = ui.label(f"1 of {total_options}").classes(
+                "text-xs font-bold text-stone-700 min-w-[50px] text-center"
+            )
+            next_btn = (
+                ui.button(icon="arrow_forward")
+                .props("outline dense round color=orange size=sm")
+                .classes("border-orange-300 text-orange-600 bg-orange-50 hover:bg-orange-100 shadow-sm cursor-pointer")
+                .tooltip("Next Stay Option")
+            )
+
+    # 2. Interactive Slide-over Carousel Container
+    carousel = (
+        ui.carousel(value="slide_0", animated=True, arrows=True, navigation=True)
+        .props(
+            'control-color="orange-9" control-type="regular" prev-icon="chevron_left" '
+            'next-icon="chevron_right" navigation-position="bottom" swipeable infinite'
+        )
+        .classes("w-full h-[370px] rounded-2xl bg-white border border-stone-200 shadow-sm mb-4 relative")
     )
 
+    prev_btn.on("click", carousel.previous)
+    next_btn.on("click", carousel.next)
+
+    def on_slide_change(e: Any) -> None:
+        try:
+            val = str(e.value)
+            if val.startswith("slide_"):
+                idx = int(val.replace("slide_", ""))
+                counter_label.set_text(f"{idx + 1} of {total_options}")
+        except Exception:
+            pass
+
+    carousel.on_value_change(on_slide_change)
+
+    # 3. Quick Jump Stay Selection Pills
+    if total_options > 1:
+        with ui.row().classes("w-full gap-1.5 mb-2.5 flex-wrap items-center"):
+            for idx, opt in enumerate(options):
+                opt_name = opt.get("name", f"Stay {idx + 1}")
+                if len(opt_name) > 18:
+                    opt_name = opt_name[:16] + "…"
+                is_selected = opt.get("name") == current_selected.get("name")
+                pill_classes = (
+                    "bg-orange-100 text-orange-900 border-orange-300 font-bold"
+                    if is_selected
+                    else "bg-stone-100 text-stone-700 border-stone-200 hover:bg-orange-50"
+                )
+                ui.button(
+                    f"{idx + 1}. {opt_name}",
+                    on_click=lambda i=idx: carousel.set_value(f"slide_{i}"),
+                ).props("flat dense size=xs").classes(
+                    f"{pill_classes} text-xs px-2.5 py-0.5 rounded-full border transition-all cursor-pointer"
+                )
+
     with carousel:
-        for opt in options:
+        for idx, opt in enumerate(options):
             is_confirmed = opt.get("name") == current_selected.get("name")
             opt_image = opt.get(
                 "image_url",
@@ -521,28 +628,28 @@ def _render_lodging_carousel(
                 f"Handpicked for its authentic ambiance and proximity in {opt.get('location', 'the region')}.",
             )
 
-            with ui.carousel_slide().classes("p-0 flex flex-col h-full overflow-hidden"):
-                with ui.row().classes("w-full h-32 relative p-0 overflow-hidden rounded-none"):
+            with ui.carousel_slide(name=f"slide_{idx}").classes("p-0 flex flex-col h-full overflow-hidden"):
+                with ui.row().classes("w-full h-32 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
                     ui.image(opt_image).classes("w-full h-full object-cover")
                     with ui.column().classes(
-                        "absolute inset-0 bg-gradient-to-t from-stone-950/80 to-transparent p-3 justify-end"
+                        "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/40 to-transparent p-3 justify-end"
                     ):
                         with ui.row().classes("items-center justify-between w-full"):
                             ui.label(opt.get("name", "Boutique Hotel")).classes(
                                 "text-base font-bold text-white drop-shadow"
                             )
                             ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
-                                "text-xs font-bold px-2 py-0.5 rounded text-white"
+                                "text-xs font-bold px-2 py-0.5 rounded text-white shadow-sm"
                             )
 
-                with ui.column().classes("p-3.5 gap-2 w-full flex-grow justify-between bg-white"):
+                with ui.column().classes("p-3 gap-1.5 w-full flex-grow justify-between bg-white"):
                     with ui.column().classes("gap-1"):
                         with ui.row().classes("items-center gap-1.5"):
                             ui.label(f"📍 {opt.get('location', '')}").classes("text-xs font-semibold text-stone-500")
                             setting = opt.get("setting")
                             if setting:
                                 ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
-                                    "text-xs px-2 py-0.5 text-orange-900 font-semibold"
+                                    "text-xs px-2 py-0.5 text-orange-900 font-semibold border border-orange-200"
                                 )
                             if is_confirmed:
                                 ui.badge("✓ Current Choice", color="emerald-600").classes(
@@ -555,10 +662,10 @@ def _render_lodging_carousel(
 
                         # Amenity chips
                         amenities = opt.get("amenities", ["Pool & Spa", "Free Breakfast", "WiFi", "Parking"])
-                        with ui.row().classes("gap-1.5 mt-1 flex-wrap"):
+                        with ui.row().classes("gap-1.5 mt-0.5 flex-wrap"):
                             for amen in amenities[:4]:
                                 ui.badge(amen, color="stone-100").classes(
-                                    "text-xs text-stone-600 font-medium px-2 py-0.5"
+                                    "text-xs text-stone-600 font-medium px-2 py-0.5 border border-stone-200"
                                 )
 
                     # Slide Actions: Confirm Selection & View Details
@@ -607,7 +714,7 @@ def _render_dining_spotlight(dining_picks: list[dict[str, Any]]) -> None:
             ui.label("Curated Culinary & Dining Picks").classes("font-bold text-stone-900 text-sm")
         ui.label(f"{len(dining_picks)} Recommendations").classes("text-xs text-stone-400 font-semibold")
 
-    with ui.row().classes("w-full gap-2.5 mb-4 flex-wrap"):
+    with ui.column().classes("w-full gap-2.5 mb-4"):
         for d in dining_picks:
             is_budget = d.get("is_budget_gem", False)
             price_tag = d.get("price_rating", "$$")
