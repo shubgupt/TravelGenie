@@ -178,5 +178,12 @@
 * **Impact:** Travelers could not easily inspect later days in their itinerary.
 * **How Fixed:** Defaulted all itinerary days to open (`value=True`), added timeline event icons, and provided `pb-24` clearance on the canvas column.
 
+### BUG-024: Top-Level NiceGUI Header Element Nested Inside Row Container
+* **The Problem:** In `app/ui/pages.py`, `_render_header()` was invoked inside `with ui.row():`, causing NiceGUI / Quasar to throw `RuntimeError: Found top level layout element "Header" inside element "Row". Top level layout elements can not be nested but must be direct children of the page content.`
+* **How Found:** User crash log during HTTP request to root `/`.
+* **Impact:** Application crashed with HTTP 500 error on page load.
+* **How Fixed:** Moved `_render_header()` out of `ui.row()` to be a direct child of `index_page()`, passing container references via a mutable list holder.
+
+
 
 

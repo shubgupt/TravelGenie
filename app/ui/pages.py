@@ -124,6 +124,10 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
 
         # In-memory itinerary history for fast back/forward switching
         session_history: list[dict[str, Any]] = []
+        canvas_holder: list[ui.column] = []
+
+        # Top-level header MUST be a direct child of page content (not nested in ui.row)
+        _render_header(planner, canvas_holder, session_history)
 
         with ui.row().classes("w-full h-[calc(100vh-68px)] no-wrap gap-4 p-4 max-w-full"):
             # Left Pane: Conversational Chat (Frosted Glass with warm cream tint)
@@ -137,8 +141,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                 "w-1/2 h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 "
                 "overflow-y-auto overflow-x-hidden max-w-[50%] flex flex-col pb-24"
             )
-
-            _render_header(planner, chat_col, canvas_col, session_history)
+            canvas_holder.append(canvas_col)
 
             with chat_col:
                 _render_chat_panel(planner, canvas_col, session_history)
@@ -149,8 +152,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
 
 def _render_header(
     planner: TravelGeniePlanner,
-    chat_container: ui.column,
-    canvas_container: ui.column,
+    canvas_holder: list[ui.column],
     session_history: list[dict[str, Any]],
 ) -> None:
     """Renders top branding, reset triggers, itinerary history dropdown, and observability links."""
@@ -196,7 +198,8 @@ def _render_header(
 
                             def load_trip(selected_trip: dict[str, Any] = item, title: str = itin_title) -> None:
                                 dialog.close()
-                                render_itinerary_canvas(canvas_container, selected_trip)
+                                if canvas_holder:
+                                    render_itinerary_canvas(canvas_holder[0], selected_trip)
                                 ui.notify(f"Restored: {title}", type="positive")
 
                             with (
@@ -219,9 +222,10 @@ def _render_header(
             # Restart / Reset Conversation Trigger
             def restart_session() -> None:
                 planner.context_buffer.clear()
-                canvas_container.clear()
-                with canvas_container:
-                    _render_empty_canvas(canvas_container)
+                if canvas_holder:
+                    canvas_holder[0].clear()
+                    with canvas_holder[0]:
+                        _render_empty_canvas(canvas_holder[0])
                 ui.notify("✨ Trip session reset. Ready to plan your next vacation!", type="positive")
 
             ui.button("New Trip / Reset", icon="restart_alt", on_click=restart_session).props(
