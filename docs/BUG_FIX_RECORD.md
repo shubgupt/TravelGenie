@@ -160,3 +160,16 @@
 * **Impact:** Broken UI alignment requiring undesirable horizontal scrolling.
 * **How Fixed:** Added `flex-wrap`, `max-w-full`, and `overflow-y-auto` with strict `overflow-x-hidden` on the canvas column.
 
+### BUG-021: CSS Universal Selector Overriding Material Icon Font Ligatures
+* **The Problem:** Applying `body, * { font-family: 'Plus Jakarta Sans' }` in CSS stripped the icon font family from Quasar/Material Icons elements (`.q-icon`), forcing icon ligature strings like `place`, `hotel`, `auto_awesome`, `calendar_today` to render as plain English words overlapping the adjacent text.
+* **How Found:** User uploaded screenshot showing text like `uto_awesConversational Concierge`, `placeNapa Valley`, and `hotelInn on Randolph`.
+* **Impact:** All UI icons were broken and rendered as overlapping text across headers, chat, and cards.
+* **How Fixed:** Removed universal `*` font rule, explicitly preserved Material Icons via `.q-icon, .material-icons { font-family: 'Material Icons' !important; }`, and imported Google Material Icons in the document head.
+
+### BUG-022: SQLite Memory Duplication in Consultative Advisory Dialogue
+* **The Problem:** Repeated consultations caused `_auto_save_preferences()` to insert duplicate memory records for the same preference fact, which `retrieve_relevant(top_k=3)` then retrieved and joined, producing redundant parentheticals like `(tailored for: Enjoys romantic weekend getaways..., Enjoys romantic weekend getaways..., Enjoys romantic weekend getaways...)`.
+* **How Found:** User screenshot showing 3 identical repeated memory sentences in the Concierge bubble.
+* **Impact:** Cluttered, repetitive chat responses wasting vertical screen space.
+* **How Fixed:** Added deduplication in `_auto_save_preferences()` and deduplicated `memory_facts` in `consult()`.
+
+

@@ -1,7 +1,7 @@
 # =============================================================================
 #  Filename: app/ui/pages.py
 #
-#  Short Description: NiceGUI reactive dual-pane frontend: Modern Travel Theme & Canvas.
+#  Short Description: NiceGUI reactive dual-pane frontend: Aperol Vacation Theme & Modern Canvas.
 #
 #  Creation date: 2026-11-18
 #  Author: Shubhagam.Gupta
@@ -9,8 +9,10 @@
 
 """Reactive web interface implementing conversational consultation, modern travel theme, and live trip canvas."""
 
+from pathlib import Path
 from typing import Any
 
+from nicegui import app as nicegui_app
 from nicegui import ui
 
 from app.agent.planner import TravelGeniePlanner
@@ -19,24 +21,20 @@ from app.memory.sqlite_memory import AsyncVectorMemory
 
 _DEMO_USER_ID = "shubhagam_traveler"
 
-# Sleek Golden Genie Lamp Avatar (Self-contained SVG data URI)
-GENIE_AVATAR = (
-    "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'>"
-    "<rect width='64' height='64' rx='32' fill='%23312E81'/>"
-    "<path d='M44 33c-2-4-6-6-11-6v-3c2-1 3-3 3-5 0-2.8-2.2-5-5-5s-5 2.2-5 5c0 2 1 4 3 5v3c-5 0-9 2-11 6-3 4-1 9 3 11h18c4-2 6-7 5-11z' fill='%23F59E0B'/>"
-    "<circle cx='31' cy='19' r='2.5' fill='%23FEF3C7'/>"
-    "<path d='M20 44h22v2.5a2 2 0 0 1-2 2H22a2 2 0 0 1-2-2V44z' fill='%23D97706'/>"
-    "<circle cx='47' cy='22' r='2' fill='%23FBBF24'/>"
-    "<circle cx='52' cy='17' r='1.5' fill='%23FDE68A'/>"
-    "</svg>"
-)
+# Mount static asset directory for user-provided avatars and media
+_ASSETS_DIR = Path(__file__).parent / "assets"
+_ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+nicegui_app.add_static_files("/assets", str(_ASSETS_DIR))
+
+# Modern 3D Geometric Gold Genie Lamp Avatar
+GENIE_AVATAR = "/assets/genie_avatar.jpg"
 
 # Sophisticated VIP Traveler Avatar (Self-contained SVG data URI)
 USER_AVATAR = (
     "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none'>"
-    "<rect width='64' height='64' rx='32' fill='%230F766E'/>"
-    "<circle cx='32' cy='24' r='11' fill='%23E0E7FF'/>"
-    "<path d='M16 52c0-8.8 7.2-16 16-16s16 7.2 16 16v2H16v-2z' fill='%23E0E7FF'/>"
+    "<rect width='64' height='64' rx='32' fill='%23C2410C'/>"
+    "<circle cx='32' cy='24' r='11' fill='%23FFF7ED'/>"
+    "<path d='M16 52c0-8.8 7.2-16 16-16s16 7.2 16 16v2H16v-2z' fill='%23FFF7ED'/>"
     "</svg>"
 )
 
@@ -61,51 +59,79 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
     @ui.page("/")
     def index_page() -> None:
         """Main page containing conversational assistant and live itinerary canvas."""
-        # Modern Geometric Typography: Plus Jakarta Sans via Google Fonts
+        # Head HTML: Google Fonts + Material Icons protection (prevents ligature text bleed)
         ui.add_head_html("""
             <link rel="preconnect" href="https://fonts.googleapis.com">
             <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
             <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+            <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined|Material+Icons+Round" rel="stylesheet">
             <style>
-                body, * {
-                    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+                body {
+                    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif !important;
                 }
-                .chat-markdown p { margin-bottom: 0.5rem; }
+                .q-icon, .material-icons, [class*="material-icons"] {
+                    font-family: 'Material Icons', 'Material Icons Outlined', 'Material Icons Round' !important;
+                    font-style: normal;
+                    font-weight: normal;
+                    font-variant: normal;
+                    text-transform: none;
+                    line-height: 1;
+                    letter-spacing: normal;
+                    word-wrap: normal;
+                    white-space: nowrap;
+                    direction: ltr;
+                    -webkit-font-smoothing: antialiased;
+                    text-rendering: optimizeLegibility;
+                }
+                .chat-markdown {
+                    font-size: 0.8125rem;
+                    line-height: 1.45;
+                }
+                .chat-markdown p { margin-bottom: 0.35rem; }
                 .chat-markdown p:last-child { margin-bottom: 0; }
-                .chat-markdown ul { margin-left: 1.25rem; list-style-type: disc; margin-bottom: 0.5rem; }
-                .chat-markdown h3 { font-size: 1.05rem; font-weight: 700; margin-top: 0.25rem; margin-bottom: 0.5rem; }
-                .chat-markdown blockquote { border-left: 3px solid #F59E0B; padding-left: 0.75rem; color: #92400E; background: #FEF3C7; border-radius: 4px; padding: 4px 8px; margin: 6px 0; }
+                .chat-markdown ul { margin-left: 1.1rem; list-style-type: disc; margin-bottom: 0.35rem; }
+                .chat-markdown li { margin-bottom: 0.15rem; }
+                .chat-markdown strong { color: #1C1917; font-weight: 700; }
+                .chat-markdown blockquote {
+                    border-left: 3px solid #FF5A36;
+                    padding: 4px 8px;
+                    color: #9A3412;
+                    background: #FFF7ED;
+                    border-radius: 4px;
+                    margin: 4px 0;
+                }
             </style>
         """)
 
-        # Modern Travel Palette (Deep Indigo, Sunset Amber, Azure Teal, Vibrant Emerald)
+        # Modern Aperol Spritz Vacation Palette (Vibrant Coral Orange, Sunburst, Prosecco Gold)
         ui.colors(
-            primary="#4338CA",  # Royal Indigo
-            secondary="#F59E0B",  # Sunset Amber Gold
-            accent="#0284C7",  # Azure Teal
-            positive="#10B981",  # Vibrant Emerald
-            warning="#F59E0B",  # Amber Warning
-            negative="#EF4444",  # Crimson Alert
-            info="#3B82F6",  # Ocean Blue
+            primary="#FF5A36",  # Vibrant Aperol Coral
+            secondary="#EA580C",  # Sunburst Orange
+            accent="#D97706",  # Prosecco Gold
+            positive="#059669",  # Emerald Green
+            warning="#F59E0B",  # Warm Amber
+            negative="#E11D48",  # Campari Red Alert
+            info="#0284C7",  # Mediterranean Azure
         )
 
-        # Page background gradient: Atmospheric luxury twilight to emerald night
+        # Page background: Warm Italian sunset espresso atmosphere
         ui.query("body").style(
-            "background: radial-gradient(circle at top left, #1E1B4B 0%, #0F172A 50%, #064E3B 100%); "
+            "background: radial-gradient(circle at 15% 15%, #231612 0%, #17110F 55%, #0D0A09 100%); "
             "margin: 0; padding: 0; min-height: 100vh;"
         )
 
         _render_header()
 
-        with ui.row().classes("w-full h-[calc(100vh-80px)] no-wrap gap-5 p-5 max-w-full"):
-            # Left Pane: Conversational Chat (Frosted Glassmorphism with pure vertical scroll)
+        with ui.row().classes("w-full h-[calc(100vh-68px)] no-wrap gap-4 p-4 max-w-full"):
+            # Left Pane: Conversational Chat (Frosted Glass with warm cream tint)
             chat_col = ui.column().classes(
-                "w-1/2 h-full bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-5 border border-slate-200/80 flex flex-col max-w-[50%]"
+                "w-1/2 h-full bg-white/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200 "
+                "flex flex-col max-w-[50%]"
             )
 
             # Right Pane: Interactive Trip Canvas (Strict vertical scroll, zero horizontal spill)
             canvas_col = ui.column().classes(
-                "w-1/2 h-full bg-slate-50/95 backdrop-blur-md rounded-2xl shadow-2xl p-6 border border-slate-200/80 "
+                "w-1/2 h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200 "
                 "overflow-y-auto overflow-x-hidden max-w-[50%] flex flex-col"
             )
 
@@ -117,32 +143,32 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
 
 
 def _render_header() -> None:
-    """Renders the top branding, travel badges, and observability links."""
+    """Renders the top branding, travel badges, and observability links with Aperol theme."""
     with ui.header().classes(
-        "bg-slate-950/90 backdrop-blur-md text-white flex items-center justify-between px-8 py-3 shadow-xl border-b border-indigo-900/40"
+        "bg-stone-950/95 backdrop-blur-md text-white flex items-center justify-between px-6 py-2 shadow-lg border-b border-orange-500/30"
     ):
-        with ui.row().classes("items-center gap-3"):
-            ui.image(GENIE_AVATAR).classes("w-9 h-9 drop-shadow-md rounded-full")
+        with ui.row().classes("items-center gap-2.5"):
+            ui.image(GENIE_AVATAR).classes("w-8 h-8 rounded-full shadow-md object-cover border border-orange-400/50")
             with ui.column().classes("gap-0"):
-                ui.label("TravelGenie").classes("text-xl font-extrabold tracking-tight text-white")
+                ui.label("TravelGenie").classes("text-lg font-extrabold tracking-tight text-white")
                 ui.label("AI Intelligent Travel Concierge").classes(
-                    "text-xs font-semibold text-amber-300 tracking-wider uppercase"
+                    "text-[10px] font-semibold text-orange-400 tracking-wider uppercase"
                 )
-            ui.badge("Sprint 3 • AI Reasoner", color="indigo-700").classes(
-                "ml-2 text-xs font-semibold px-2 py-0.5 rounded-full"
+            ui.badge("Aperol Spritz Edition", color="orange-900").classes(
+                "ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full text-orange-200 border border-orange-500/30"
             )
 
-        with ui.row().classes("items-center gap-4"):
+        with ui.row().classes("items-center gap-3"):
             ui.button(
                 "Phoenix Traces",
                 icon="radar",
                 on_click=lambda: ui.navigate.to("http://localhost:6006", new_tab=True),
-            ).props("outline color=amber size=sm").classes(
-                "rounded-lg text-amber-300 border-amber-400/50 hover:bg-amber-500/10 font-semibold"
+            ).props("outline color=orange size=sm").classes(
+                "rounded-lg text-orange-300 border-orange-500/50 hover:bg-orange-500/10 text-xs font-semibold"
             )
-            with ui.row().classes("items-center gap-2 pl-3 border-l border-slate-700"):
-                ui.image(USER_AVATAR).classes("w-7 h-7 rounded-full")
-                ui.label("Shubhagam Gupta (VIP)").classes("text-sm font-semibold text-slate-100")
+            with ui.row().classes("items-center gap-2 pl-3 border-l border-stone-800"):
+                ui.image(USER_AVATAR).classes("w-6 h-6 rounded-full")
+                ui.label("Shubhagam Gupta (VIP)").classes("text-xs font-semibold text-stone-200")
 
 
 def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
@@ -152,22 +178,24 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
         planner: TravelGeniePlanner instance.
         canvas: The right-hand column container to update.
     """
-    with ui.row().classes("items-center justify-between w-full pb-3 border-b border-slate-100"):
+    with ui.row().classes("items-center justify-between w-full pb-2.5 border-b border-stone-100"):
         with ui.row().classes("items-center gap-2"):
-            ui.icon("auto_awesome", size="22px").classes("text-indigo-600")
-            ui.label("Conversational Concierge").classes("text-base font-bold text-slate-900")
+            ui.icon("auto_awesome", size="20px").classes("text-orange-500")
+            ui.label("Conversational Concierge").classes("text-sm font-bold text-stone-900")
         with ui.row().classes("items-center gap-1.5"):
-            ui.badge("Online", color="emerald").classes("text-xs px-2 py-0.5 font-semibold")
-            ui.badge("AI Thinker", color="indigo-100 text-indigo-800").classes("text-xs px-2 py-0.5")
+            ui.badge("Online", color="emerald-600").classes("text-[10px] px-2 py-0.5 font-bold text-white")
+            ui.badge("AI Thinker", color="orange-100").classes(
+                "text-[10px] px-2 py-0.5 font-semibold text-orange-800 border border-orange-200"
+            )
 
-    chat_scroll = ui.scroll_area().classes("w-full flex-grow py-3 px-1 space-y-4 overflow-x-hidden")
+    chat_scroll = ui.scroll_area().classes("w-full flex-grow py-2 px-1 space-y-3 overflow-x-hidden")
 
     with chat_scroll:
         _render_message_bubble(
             chat_scroll,
             "**Welcome, Shubhagam!** I am your **TravelGenie Concierge**.\n\n"
             "I'm here to build personalized itineraries, balance fine dining with delicious local gems, "
-            "verify property conditions, and safeguard your journey with real-time road & storm advisories.\n\n"
+            "verify property conditions, and safeguard your journey with live road & storm advisories.\n\n"
             "*Where would you like to escape next?*",
             name="TravelGenie Concierge",
             avatar=GENIE_AVATAR,
@@ -175,8 +203,8 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
         )
 
     # Interactive Prompt Chips for fast exploration
-    with ui.row().classes("w-full gap-2 py-2 overflow-x-auto no-wrap border-t border-slate-100"):
-        ui.label("Quick Inquiries:").classes("text-xs font-bold text-slate-400 self-center flex-shrink-0")
+    with ui.row().classes("w-full gap-1.5 py-1.5 overflow-x-auto no-wrap border-t border-stone-100"):
+        ui.label("Quick Inquiries:").classes("text-[11px] font-bold text-stone-400 self-center flex-shrink-0")
 
         def set_prompt(val: str) -> None:
             user_input.value = val
@@ -187,7 +215,7 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
                 "Plan a romantic trip to Napa for 2 I prefer wine tasting a B&B some activities and some time to enjoy music or show together."
             ),
         ).props("flat dense color=primary size=xs").classes(
-            "bg-indigo-50 hover:bg-indigo-100 rounded-full text-indigo-700 text-xs px-3 font-medium flex-shrink-0"
+            "bg-orange-50 hover:bg-orange-100 text-orange-950 border border-orange-200/80 rounded-full text-[11px] px-2.5 py-1 font-semibold flex-shrink-0"
         )
 
         ui.button(
@@ -196,31 +224,31 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
                 "Its too expensive my budget is only $1000 this time. How about the same trip but to Lake Tahoe"
             ),
         ).props("flat dense color=primary size=xs").classes(
-            "bg-amber-50 hover:bg-amber-100 rounded-full text-amber-800 text-xs px-3 font-medium flex-shrink-0"
+            "bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200/80 rounded-full text-[11px] px-2.5 py-1 font-semibold flex-shrink-0"
         )
 
         ui.button(
-            "❄️ Tahoe Storm & Road Pass Safety",
+            "❄️ Tahoe Storm & Road Safety",
             on_click=lambda: set_prompt(
                 "what is the weather in Lake Tahoe today. Is it safe to travel there since we have storm coming in westcoast"
             ),
         ).props("flat dense color=negative size=xs").classes(
-            "bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-full text-xs px-3 font-medium flex-shrink-0"
+            "bg-rose-50 hover:bg-rose-100 text-rose-950 border border-rose-200/80 rounded-full text-[11px] px-2.5 py-1 font-semibold flex-shrink-0"
         )
 
         ui.button(
-            "✈️ Flying & Airport Return Buffer",
+            "✈️ Flying & Airport Buffer",
             on_click=lambda: set_prompt(
                 "We are flying into SFO for a Napa trip. Please account for rental car return and airport departure buffer."
             ),
         ).props("flat dense color=info size=xs").classes(
-            "bg-sky-50 hover:bg-sky-100 text-sky-700 rounded-full text-xs px-3 font-medium flex-shrink-0"
+            "bg-sky-50 hover:bg-sky-100 text-sky-950 border border-sky-200/80 rounded-full text-[11px] px-2.5 py-1 font-semibold flex-shrink-0"
         )
 
-    with ui.row().classes("w-full items-center gap-2 pt-2 border-t border-slate-100"):
+    with ui.row().classes("w-full items-center gap-2 pt-2 border-t border-stone-100"):
         user_input = (
             ui.input(placeholder="Ask anything (e.g. Napa escape, secluded retreat, storm safety, flight buffers)...")
-            .classes("flex-grow rounded-xl")
+            .classes("flex-grow rounded-xl text-xs")
             .props("outlined dense")
         )
 
@@ -233,7 +261,7 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
             _render_message_bubble(chat_scroll, text, name="You", avatar=USER_AVATAR, is_user=True)
             chat_scroll.scroll_to(percent=1.0)
 
-            spinner = ui.spinner(size="md", color="amber").classes("my-2 self-center")
+            spinner = ui.spinner(size="sm", color="orange").classes("my-2 self-center")
             try:
                 result = await planner.consult(_DEMO_USER_ID, text)
                 spinner.delete()
@@ -255,7 +283,7 @@ def _render_chat_panel(planner: TravelGeniePlanner, canvas: ui.column) -> None:
                 ui.notify(f"Consultation error: {exc}", type="negative")
 
         user_input.on("keydown.enter", send_message)
-        ui.button(icon="send", on_click=send_message).props("round color=primary").classes(
+        ui.button(icon="send", on_click=send_message).props("round color=primary size=sm").classes(
             "shadow-md hover:scale-105 transition-transform"
         )
 
@@ -277,35 +305,39 @@ def _render_message_bubble(
         is_user: Whether sender is the human user.
     """
     align_class = "justify-end" if is_user else "justify-start"
-    bubble_bg = "bg-indigo-600 text-white" if is_user else "bg-slate-100 text-slate-900 border border-slate-200"
+    bubble_bg = (
+        "bg-gradient-to-r from-orange-500 to-amber-500 text-white"
+        if is_user
+        else "bg-stone-50 text-stone-900 border border-stone-200"
+    )
 
     with container:
-        with ui.row().classes(f"w-full items-start gap-3 my-2.5 {align_class} no-wrap"):
+        with ui.row().classes(f"w-full items-start gap-2.5 my-2 {align_class} no-wrap"):
             if not is_user:
-                ui.image(avatar).classes("w-9 h-9 rounded-full flex-shrink-0 shadow-sm mt-1")
+                ui.image(avatar).classes("w-7 h-7 rounded-full flex-shrink-0 shadow-sm mt-0.5 object-cover")
 
             with ui.column().classes("gap-1 max-w-[85%]"):
                 ui.label(name).classes(
-                    f"text-xs font-semibold {'text-slate-400 text-right' if is_user else 'text-slate-600'}"
+                    f"text-[10px] font-semibold {'text-stone-400 text-right' if is_user else 'text-stone-500'}"
                 )
-                with ui.card().classes(f"{bubble_bg} p-3.5 rounded-2xl shadow-sm chat-markdown leading-relaxed"):
-                    ui.markdown(text).classes("text-sm")
+                with ui.card().classes(f"{bubble_bg} p-3 rounded-2xl shadow-sm chat-markdown leading-relaxed"):
+                    ui.markdown(text).classes("text-xs")
 
             if is_user:
-                ui.image(avatar).classes("w-9 h-9 rounded-full flex-shrink-0 shadow-sm mt-1")
+                ui.image(avatar).classes("w-7 h-7 rounded-full flex-shrink-0 shadow-sm mt-0.5")
 
 
 def _render_empty_canvas(container: ui.column) -> None:
     """Renders modern placeholder when no itinerary is active."""
     with container:
-        with ui.column().classes("w-full h-full items-center justify-center text-slate-400 gap-4 text-center px-4"):
-            ui.icon("travel_explore", size="72px").classes("text-indigo-300 drop-shadow")
-            ui.label("Your Dynamic Vacation Canvas").classes("text-xl font-extrabold text-slate-800")
+        with ui.column().classes("w-full h-full items-center justify-center text-stone-400 gap-3 text-center px-4"):
+            ui.icon("travel_explore", size="60px").classes("text-orange-300 drop-shadow")
+            ui.label("Your Dynamic Vacation Canvas").classes("text-lg font-extrabold text-stone-800")
             ui.label(
                 "Tell TravelGenie where you would like to explore or click a quick suggestion.\n"
                 "Your tailored itinerary, lodging spotlight, smart budget balance, and real-time travel advisories "
                 "will render here in real time."
-            ).classes("text-sm text-slate-500 max-w-md leading-relaxed")
+            ).classes("text-xs text-stone-500 max-w-sm leading-relaxed")
 
 
 def render_itinerary_canvas(container: ui.column, result: dict[str, Any]) -> None:
@@ -329,22 +361,22 @@ def render_itinerary_canvas(container: ui.column, result: dict[str, Any]) -> Non
     with container:
         # 1. Travel Hero Destination Banner with Scenic Cover Photo
         with ui.card().classes(
-            "w-full max-w-full relative overflow-hidden mb-4 rounded-2xl shadow-xl border border-slate-700/40 p-0"
+            "w-full max-w-full relative overflow-hidden mb-3 rounded-xl shadow-md border border-stone-200 p-0"
         ):
-            ui.image(cover_image_url).classes("w-full h-44 object-cover")
+            ui.image(cover_image_url).classes("w-full h-32 object-cover")
             with ui.column().classes(
-                "absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-900/60 to-transparent p-5 justify-end"
+                "absolute inset-0 bg-gradient-to-t from-stone-950 via-stone-900/50 to-transparent p-3.5 justify-end"
             ):
                 with ui.row().classes("items-center justify-between w-full"):
-                    with ui.column().classes("gap-0.5"):
+                    with ui.column().classes("gap-0"):
                         ui.label(itin.get("title", "Custom Travel Escape")).classes(
-                            "text-2xl font-extrabold tracking-tight text-white drop-shadow-md"
+                            "text-lg font-bold tracking-tight text-white drop-shadow-md"
                         )
-                        with ui.row().classes("items-center gap-2"):
-                            ui.icon("place", size="18px").classes("text-amber-400")
-                            ui.label(destination_name).classes("text-sm font-bold text-slate-200 drop-shadow")
-                    ui.badge("Curated for 2", color="emerald").classes(
-                        "text-xs font-semibold px-2.5 py-1 rounded-md shadow-md"
+                        with ui.row().classes("items-center gap-1.5"):
+                            ui.icon("place", size="16px").classes("text-orange-400")
+                            ui.label(destination_name).classes("text-xs font-semibold text-stone-200 drop-shadow")
+                    ui.badge("Curated for 2", color="orange-600").classes(
+                        "text-[10px] font-bold px-2 py-0.5 rounded shadow-sm text-white"
                     )
 
         # 2. Live Storm & Safety Advisory Alert (if query pertains to weather/safety)
@@ -377,101 +409,101 @@ def _render_safety_card(safety: dict[str, Any]) -> None:
     bg_color = "bg-emerald-50/90" if is_safe else "bg-rose-50/95"
     text_color = "text-emerald-900" if is_safe else "text-rose-950"
 
-    with ui.card().classes(f"w-full max-w-full {bg_color} border {border_color} p-5 mb-4 rounded-xl shadow-md"):
-        with ui.row().classes("items-center justify-between w-full mb-2"):
-            with ui.row().classes("items-center gap-2"):
-                ui.icon("warning" if not is_safe else "verified", size="26px").classes(
+    with ui.card().classes(f"w-full max-w-full {bg_color} border {border_color} p-3.5 mb-3 rounded-xl shadow-sm"):
+        with ui.row().classes("items-center justify-between w-full mb-1.5"):
+            with ui.row().classes("items-center gap-1.5"):
+                ui.icon("warning" if not is_safe else "verified", size="20px").classes(
                     "text-rose-600" if not is_safe else "text-emerald-600"
                 )
-                ui.label(safety.get("alert_title", "Live Travel Advisory")).classes(f"font-bold text-base {text_color}")
+                ui.label(safety.get("alert_title", "Live Travel Advisory")).classes(f"font-bold text-xs {text_color}")
             ui.badge(
                 safety.get("safety_status", "Active Status"),
                 color="rose-600" if not is_safe else "emerald-600",
-            ).classes("text-xs font-bold px-2 py-0.5 rounded")
+            ).classes("text-[10px] font-bold px-1.5 py-0.5 rounded text-white")
 
         cw = safety.get("current_weather", {})
         with ui.row().classes(
-            "w-full justify-between flex-wrap gap-2 text-xs py-2 border-y border-rose-200/50 text-slate-700"
+            "w-full justify-between flex-wrap gap-1.5 text-[11px] py-1.5 border-y border-rose-200/50 text-stone-700"
         ):
-            ui.label(f"🌡️ Temperature: {cw.get('temperature_f', 32):.0f}°F")
-            ui.label(f"💨 Wind Gusts: Up to {cw.get('wind_gusts_mph', 45):.0f} mph")
+            ui.label(f"🌡️ Temp: {cw.get('temperature_f', 32):.0f}°F")
+            ui.label(f"💨 Gusts: Up to {cw.get('wind_gusts_mph', 45):.0f} mph")
             ui.label(f"🌨️ Conditions: {cw.get('conditions', 'Storm')}")
 
         # Mountain Passes Status
         passes = safety.get("mountain_passes", [])
         if passes:
-            ui.label("🏔️ Highway Mountain Passes Status:").classes("text-xs font-bold text-slate-800 mt-2 mb-1")
+            ui.label("🏔️ Highway Mountain Passes Status:").classes("text-[11px] font-bold text-stone-800 mt-1 mb-0.5")
             for p in passes:
-                with ui.column().classes("w-full bg-white/80 p-2.5 rounded-lg border border-rose-200 mb-1"):
+                with ui.column().classes("w-full bg-white/80 p-2 rounded border border-rose-200 mb-1"):
                     ui.label(f"• {p.get('route', '')}: {p.get('status', '')}").classes(
-                        "text-xs font-semibold text-rose-900"
+                        "text-[11px] font-semibold text-rose-900"
                     )
-                    ui.label(f"  Hazard: {p.get('hazard', '')}").classes("text-xs text-slate-600")
+                    ui.label(f"  Hazard: {p.get('hazard', '')}").classes("text-[10px] text-stone-600")
 
         # Recommendations Checklist
         recs = safety.get("travel_recommendations", [])
         if recs:
-            ui.label("⚠️ Advisory Checklist:").classes("text-xs font-bold text-slate-800 mt-2 mb-1")
+            ui.label("⚠️ Advisory Checklist:").classes("text-[11px] font-bold text-stone-800 mt-1 mb-0.5")
             for r in recs:
-                ui.label(f"✓ {r}").classes("text-xs text-slate-700 pl-1")
+                ui.label(f"✓ {r}").classes("text-[10px] text-stone-700 pl-1")
 
 
 def _render_budget_card(budget: dict[str, float]) -> None:
-    """Helper to render modern itemized cost breakdown with category chips."""
-    with ui.card().classes("w-full max-w-full bg-white border border-slate-200 p-4 mb-4 rounded-xl shadow-sm"):
-        with ui.row().classes("items-center justify-between w-full mb-2"):
-            with ui.row().classes("items-center gap-2"):
-                ui.icon("account_balance_wallet", size="20px").classes("text-emerald-600")
-                ui.label("Itemized Estimated Budget (For 2 Adults)").classes("font-bold text-slate-800 text-sm")
+    """Helper to render modern itemized cost breakdown with Aperol Spritz styling."""
+    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 p-3.5 mb-3 rounded-xl shadow-sm"):
+        with ui.row().classes("items-center justify-between w-full mb-1.5"):
+            with ui.row().classes("items-center gap-1.5"):
+                ui.icon("account_balance_wallet", size="18px").classes("text-orange-500")
+                ui.label("Itemized Estimated Budget (For 2 Adults)").classes("font-bold text-stone-800 text-xs")
             ui.label(f"Grand Total: ${budget.get('grand_total_usd', 0):,.2f}").classes(
-                "font-extrabold text-base text-emerald-700"
+                "font-extrabold text-sm text-orange-600"
             )
 
-        with ui.row().classes("w-full justify-between flex-wrap gap-2 text-xs text-slate-600 pt-1"):
+        with ui.row().classes("w-full justify-between flex-wrap gap-1.5 text-[11px] text-stone-600 pt-1"):
             ui.label(f"🏨 Lodging: ${budget.get('lodging_total_usd', 0):,.2f}").classes(
-                "bg-slate-100 px-2.5 py-1 rounded-md font-medium"
+                "bg-orange-50/70 text-stone-700 border border-orange-200/60 px-2 py-0.5 rounded font-medium"
             )
             ui.label(f"🍽️ Dining: ${budget.get('dining_total_usd', 0):,.2f}").classes(
-                "bg-slate-100 px-2.5 py-1 rounded-md font-medium"
+                "bg-orange-50/70 text-stone-700 border border-orange-200/60 px-2 py-0.5 rounded font-medium"
             )
             ui.label(f"🎟️ Activities: ${budget.get('activities_total_usd', 0):,.2f}").classes(
-                "bg-slate-100 px-2.5 py-1 rounded-md font-medium"
+                "bg-orange-50/70 text-stone-700 border border-orange-200/60 px-2 py-0.5 rounded font-medium"
             )
             ui.label(f"🚗 Transit: ${budget.get('transport_total_usd', 0):,.2f}").classes(
-                "bg-slate-100 px-2.5 py-1 rounded-md font-medium"
+                "bg-orange-50/70 text-stone-700 border border-orange-200/60 px-2 py-0.5 rounded font-medium"
             )
 
 
 def _render_lodging_card(lodging: dict[str, Any]) -> None:
     """Helper to render selected accommodation spotlight card with renovation & setting badges."""
-    with ui.card().classes("w-full max-w-full bg-white border border-slate-200 p-4 mb-4 rounded-xl shadow-sm"):
+    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 p-3.5 mb-3 rounded-xl shadow-sm"):
         with ui.row().classes("items-center justify-between w-full"):
-            with ui.row().classes("items-center gap-2"):
-                ui.icon("hotel", size="22px").classes("text-indigo-600")
-                ui.label(lodging.get("name", "Recommended Hotel")).classes("font-bold text-slate-900 text-base")
-            ui.badge(f"${lodging.get('nightly_rate_usd', 350):,.0f} / night", color="indigo-700").classes(
-                "text-xs font-bold px-2 py-0.5 rounded"
+            with ui.row().classes("items-center gap-1.5"):
+                ui.icon("hotel", size="18px").classes("text-orange-500")
+                ui.label(lodging.get("name", "Recommended Hotel")).classes("font-bold text-stone-900 text-xs")
+            ui.badge(f"${lodging.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
+                "text-[10px] font-bold px-1.5 py-0.5 rounded text-white"
             )
 
-        with ui.row().classes("items-center gap-2 mt-1"):
-            ui.label(f"📍 {lodging.get('location', '')}").classes("text-xs font-semibold text-slate-500")
+        with ui.row().classes("items-center gap-1.5 mt-0.5"):
+            ui.label(f"📍 {lodging.get('location', '')}").classes("text-[10px] font-semibold text-stone-500")
             setting_raw = lodging.get("setting")
             if setting_raw:
-                ui.badge(str(setting_raw).replace("_", " ").title(), color="slate-200 text-slate-800").classes(
-                    "text-[10px] px-1.5 py-0.2"
+                ui.badge(str(setting_raw).replace("_", " ").title(), color="stone-200 text-stone-800").classes(
+                    "text-[9px] px-1.5 py-0.2"
                 )
 
-        ui.label(lodging.get("vibe", "")).classes("text-xs text-slate-700 mt-1 leading-relaxed")
-        ui.label(f"🚶 {lodging.get('distance_to_dining', '')}").classes("text-xs text-slate-500 mt-1")
+        ui.label(lodging.get("vibe", "")).classes("text-xs text-stone-700 mt-1 leading-relaxed")
+        ui.label(f"🚶 {lodging.get('distance_to_dining', '')}").classes("text-[10px] text-stone-500 mt-0.5")
 
         # Proactive Renovation / Noise Warning
         renovation_txt = lodging.get("renovation_advisory")
         if renovation_txt:
-            with ui.row().classes("w-full bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-2 items-start gap-2"):
-                ui.icon("construction", size="18px").classes("text-amber-600 mt-0.5")
+            with ui.row().classes("w-full bg-amber-50 border border-amber-200 rounded p-2 mt-1.5 items-start gap-1.5"):
+                ui.icon("construction", size="16px").classes("text-amber-600 mt-0.5")
                 with ui.column().classes("gap-0"):
-                    ui.label("Active Property Notice:").classes("text-xs font-bold text-amber-900")
-                    ui.label(str(renovation_txt)).classes("text-xs text-amber-800 leading-tight")
+                    ui.label("Active Property Notice:").classes("text-[10px] font-bold text-amber-900")
+                    ui.label(str(renovation_txt)).classes("text-[10px] text-amber-800 leading-tight")
 
 
 def _render_transit_card(transit: dict[str, Any]) -> None:
@@ -487,28 +519,28 @@ def _render_transit_card(transit: dict[str, Any]) -> None:
     detail_text = str(transit.get("departure_advice") if is_flight else transit.get("rush_hour_warning") or "")
 
     with ui.card().classes(
-        "w-full max-w-full bg-gradient-to-r from-sky-50 to-indigo-50 border border-sky-200 p-4 mb-4 rounded-xl shadow-sm"
+        "w-full max-w-full bg-gradient-to-r from-orange-50 to-amber-50 border border-orange-200 p-3 mb-3 rounded-xl shadow-sm"
     ):
-        with ui.row().classes("items-center gap-2 mb-1"):
-            ui.icon(icon_name, size="20px").classes("text-sky-700")
-            ui.label(title_text).classes("font-bold text-slate-900 text-sm")
-        ui.label(detail_text).classes("text-xs text-slate-700 leading-relaxed")
+        with ui.row().classes("items-center gap-1.5 mb-0.5"):
+            ui.icon(icon_name, size="16px").classes("text-orange-600")
+            ui.label(title_text).classes("font-bold text-stone-900 text-xs")
+        ui.label(detail_text).classes("text-[11px] text-stone-700 leading-relaxed")
 
 
 def _render_days_accordion(days: list[dict[str, Any]]) -> None:
     """Helper to render day-by-day collapsible schedule with timeline styling."""
-    ui.label("📅 Tailored Itinerary Timeline").classes("text-base font-bold text-slate-800 mb-2")
+    ui.label("📅 Tailored Itinerary Timeline").classes("text-xs font-bold text-stone-800 mb-1.5")
     for day in days:
         with ui.expansion(f"Day {day.get('day', 1)}: {day.get('title', '')}", icon="calendar_today").classes(
-            "w-full max-w-full bg-white mb-2 shadow-sm border border-slate-200 rounded-xl text-slate-800 font-semibold"
+            "w-full max-w-full bg-white mb-1.5 shadow-sm border border-stone-200 rounded-lg text-stone-800 font-semibold text-xs"
         ):
             for event in day.get("events", []):
-                ui.label(f"• {event}").classes("text-xs text-slate-700 py-1 pl-2 font-normal leading-relaxed")
+                ui.label(f"• {event}").classes("text-[11px] text-stone-700 py-0.5 pl-2 font-normal leading-relaxed")
 
 
 def _render_export_actions() -> None:
     """Helper to render WhatsApp and Email export triggers."""
-    with ui.row().classes("w-full max-w-full justify-end gap-3 mt-4 pt-3 border-t border-slate-200"):
+    with ui.row().classes("w-full max-w-full justify-end gap-2 mt-2 pt-2 border-t border-stone-200"):
 
         def on_whatsapp() -> None:
             ui.notify("📱 Trip itinerary sent to WhatsApp successfully!", type="positive")
@@ -517,8 +549,8 @@ def _render_export_actions() -> None:
             ui.notify("✉️ PDF Itinerary & Pass Safety Report sent to your email!", type="positive")
 
         ui.button("WhatsApp", icon="chat", on_click=on_whatsapp).props("color=emerald size=sm").classes(
-            "rounded-lg font-semibold"
+            "rounded-lg font-semibold text-xs"
         )
         ui.button("Email Plan", icon="email", on_click=on_email).props("color=primary size=sm").classes(
-            "rounded-lg font-semibold"
+            "rounded-lg font-semibold text-xs"
         )

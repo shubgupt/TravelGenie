@@ -226,7 +226,12 @@ class TravelGeniePlanner:
                 "memory.recall", attributes={"input.value": user_message}, span_kind="RETRIEVER"
             ) as mem_span:
                 memories = await self.memory_store.retrieve_relevant(user_id, user_message, top_k=3)
-                memory_facts = [fact for _, fact in memories]
+                raw_facts = [fact for _, fact in memories]
+                # Deduplicate memory facts to prevent repetitive parentheticals
+                memory_facts: list[str] = []
+                for f in raw_facts:
+                    if f not in memory_facts:
+                        memory_facts.append(f)
                 mem_span.set_attribute("output.value", "\n".join(memory_facts) or "None recorded")
 
             # 2. Check and persist explicit preferences stated by user
@@ -357,12 +362,14 @@ class TravelGeniePlanner:
         """
         msg_lower = message.lower()
         if "romantic" in msg_lower and "wine" in msg_lower:
-            record = MemoryRecord(
-                user_id=user_id,
-                category="preference",
-                fact="Enjoys romantic weekend getaways focused on wine tastings and scenic nature",
-            )
-            await self.memory_store.add_memory(record)
+            existing = await self.memory_store.retrieve_relevant(user_id, "romantic wine getaway", top_k=1)
+            if not existing:
+                record = MemoryRecord(
+                    user_id=user_id,
+                    category="preference",
+                    fact="Enjoys romantic weekend getaways focused on wine tastings and scenic nature",
+                )
+                await self.memory_store.add_memory(record)
 
     def _synthesize_consultative_reply(
         self,
@@ -382,9 +389,9 @@ class TravelGeniePlanner:
             status = safety_report.get("safety_status", "Travel Warning")
             cw = safety_report.get("current_weather", {})
             return (
-                f"### ⚠️ Live Travel Hazard Advisory: {destination.upper()}\n\n"
+                f"**⚠️ Live Travel Hazard Advisory: {destination.upper()}**\n\n"
                 f"**Alert:** {alert}\n\n"
-                f"• **Current Conditions:** {cw.get('conditions', 'Stormy')} at {cw.get('temperature_f', 32):.0f}°F with wind gusts up to {cw.get('wind_gusts_mph', 45):.0f} mph.\n"
+                f"• **Current Conditions:** {cw.get('conditions', 'Stormy')} ({cw.get('temperature_f', 32):.0f}°F, gusts {cw.get('wind_gusts_mph', 45):.0f} mph)\n"
                 f"• **Safety Status:** **{status}**\n"
                 f"• **Mountain Passes:** I-80 Donner Summit & US-50 Echo Summit currently require tire chains (R2 controls) with intermittent closures.\n"
                 f"• **Recommendation:** Postpone travel across high Sierra passes until storm systems ease. Detailed pass reports and safety checklists are displayed on your canvas."
@@ -392,20 +399,20 @@ class TravelGeniePlanner:
 
         rec_date = seasonality.get("recommendation", "Spring or Fall")
         grand_total = budget.get("grand_total_usd", 2100.0)
-        memory_note = f" *(tailored for: {', '.join(memories)})*" if memories else ""
+        memory_note = f"\n\n✨ *Tailored to your preference for {memories[0]}*" if memories else ""
         hotel_name = lodging.get("name", "Boutique Lodging")
         hotel_rate = lodging.get("nightly_rate_usd", 350.0)
 
         constraint_note = f" *(strictly under your ${budget_max:,.0f} limit)*" if budget_max else ""
-        advisory_note = f"\n\n> ⚠️ **Property Advisory:** {renovation_warning}" if renovation_warning else ""
+        advisory_note = f"\n\n> ⚠️ **Property Notice:** {renovation_warning}" if renovation_warning else ""
 
         return (
-            f"### Curated {nights}-Night Romantic {destination} Escape{constraint_note}{memory_note}\n\n"
-            f"• **Prime Travel Window:** {rec_date}\n"
-            f"• **Featured Lodging:** **{hotel_name}** (${hotel_rate:,.0f}/night) — {lodging.get('vibe', 'romantic ambiance')}.\n"
-            f"• **Itemized Total (for 2):** **${grand_total:,.2f}** (covering lodging, dining, activities, and transport).\n"
+            f"**Curated {nights}-Night Romantic {destination} Escape**{constraint_note}{memory_note}\n\n"
+            f"• **Prime Dates:** {rec_date}\n"
+            f"• **Featured Lodging:** **{hotel_name}** (${hotel_rate:,.0f}/night) — {lodging.get('vibe', 'romantic ambiance')}\n"
+            f"• **Estimated Total for Two:** **${grand_total:,.2f}** (covering lodging, dining, activities, and transport)\n"
             f"{advisory_note}\n\n"
-            f"Your comprehensive day-by-day itinerary, balanced dining picks, and transit logistics are rendered on your canvas."
+            f"Your detailed schedule, balanced dining, and departure logistics are rendered on your canvas."
         )
 
     def _build_dynamic_itinerary(
