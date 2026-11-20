@@ -73,21 +73,61 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     font-size: 15px;
                     letter-spacing: -0.01em;
                 }
-                html, body {
+                /* Strict 100vh constraint on full layout chain */
+                html, body, #app, .q-layout, .q-page-container, .q-page {
                     height: 100vh !important;
                     max-height: 100vh !important;
                     overflow: hidden !important;
                     margin: 0 !important;
                     padding: 0 !important;
                 }
+                .nicegui-content {
+                    height: calc(100vh - 56px) !important;
+                    max-height: calc(100vh - 56px) !important;
+                    overflow: hidden !important;
+                    padding: 12px !important;
+                    box-sizing: border-box !important;
+                }
+                .main-viewport-row {
+                    width: 100% !important;
+                    height: 100% !important;
+                    max-height: 100% !important;
+                    display: flex !important;
+                    flex-direction: row !important;
+                    flex-wrap: nowrap !important;
+                    gap: 16px !important;
+                    overflow-x: auto !important;
+                    overflow-y: hidden !important;
+                    box-sizing: border-box !important;
+                }
+                .chat-panel-container {
+                    flex: 1 1 50% !important;
+                    min-width: 380px !important;
+                    max-width: 50% !important;
+                    height: 100% !important;
+                    max-height: 100% !important;
+                    overflow: hidden !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    box-sizing: border-box !important;
+                }
                 .canvas-scroll-container {
-                    overflow-y: scroll !important;
-                    overflow-x: hidden !important;
+                    flex: 1 1 50% !important;
+                    min-width: 460px !important;
+                    max-width: 50% !important;
+                    height: 100% !important;
+                    max-height: 100% !important;
+                    overflow-y: auto !important;
+                    overflow-x: auto !important;
+                    display: flex !important;
+                    flex-direction: column !important;
+                    box-sizing: border-box !important;
                     scrollbar-width: thin;
                     scrollbar-color: #FF5A36 #F1F5F9;
                 }
                 .canvas-scroll-container::-webkit-scrollbar {
-                    width: 8px;
+                    width: 10px;
+                    height: 10px;
                 }
                 .canvas-scroll-container::-webkit-scrollbar-track {
                     background: #F1F5F9;
@@ -99,6 +139,17 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                 }
                 .canvas-scroll-container::-webkit-scrollbar-thumb:hover {
                     background: #EA580C;
+                }
+                .main-viewport-row::-webkit-scrollbar {
+                    height: 10px;
+                }
+                .main-viewport-row::-webkit-scrollbar-track {
+                    background: #1C1917;
+                    border-radius: 4px;
+                }
+                .main-viewport-row::-webkit-scrollbar-thumb {
+                    background: #FF5A36;
+                    border-radius: 4px;
                 }
                 .chat-scroll-container {
                     overflow-y: auto !important;
@@ -176,18 +227,16 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
         _render_header(planner, canvas_holder, session_history)
 
         with ui.row().classes(
-            "w-full h-[calc(100vh-64px)] max-h-[calc(100vh-64px)] no-wrap gap-4 p-4 overflow-hidden box-border"
+            "main-viewport-row w-full h-full max-h-full no-wrap gap-4 overflow-x-auto overflow-y-hidden box-border"
         ):
             # Left Pane: Conversational Chat (Frosted Glass with warm cream tint)
             chat_col = ui.column().classes(
-                "flex-1 min-w-0 h-full max-h-full bg-white/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200 "
-                "flex flex-col overflow-hidden"
+                "chat-panel-container bg-white/95 backdrop-blur-md rounded-2xl shadow-xl p-4 border border-stone-200"
             )
 
-            # Right Pane: Interactive Trip Canvas (Dedicated vertical scrollbar, zero horizontal spill)
+            # Right Pane: Interactive Trip Canvas (Dedicated vertical & horizontal scrollbars)
             canvas_col = ui.column().classes(
-                "flex-1 min-w-0 h-full max-h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 "
-                "overflow-y-scroll overflow-x-hidden flex flex-col pb-28 canvas-scroll-container"
+                "canvas-scroll-container bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 pb-20"
             )
             canvas_holder.append(canvas_col)
 
@@ -572,33 +621,16 @@ def _render_lodging_carousel(
                 .tooltip("Next Stay Option")
             )
 
-    # 2. Interactive Slide-over Carousel Container
-    carousel = (
-        ui.carousel(value="slide_0", animated=True, arrows=True, navigation=True)
-        .props(
-            'control-color="orange-9" control-type="regular" prev-icon="chevron_left" '
-            'next-icon="chevron_right" navigation-position="bottom" swipeable infinite'
-        )
-        .classes("w-full h-[370px] rounded-2xl bg-white border border-stone-200 shadow-sm mb-4 relative")
+    # 2. Stay Selection Container (Rendered Above Carousel in DOM Order)
+    pills_container = ui.row().classes("w-full gap-1.5 mb-2.5 flex-wrap items-center") if total_options > 1 else None
+
+    # 3. Compact Snug Carousel Container (No Giant Native Rings, No White Space, No Drag Interception)
+    carousel = ui.carousel(value="slide_0", animated=True, arrows=False, navigation=False).classes(
+        "w-full h-[270px] rounded-2xl bg-white border border-stone-200 shadow-sm mb-4 relative overflow-hidden"
     )
 
-    prev_btn.on("click", carousel.previous)
-    next_btn.on("click", carousel.next)
-
-    def on_slide_change(e: Any) -> None:
-        try:
-            val = str(e.value)
-            if val.startswith("slide_"):
-                idx = int(val.replace("slide_", ""))
-                counter_label.set_text(f"{idx + 1} of {total_options}")
-        except Exception:
-            pass
-
-    carousel.on_value_change(on_slide_change)
-
-    # 3. Quick Jump Stay Selection Pills
-    if total_options > 1:
-        with ui.row().classes("w-full gap-1.5 mb-2.5 flex-wrap items-center"):
+    if pills_container:
+        with pills_container:
             for idx, opt in enumerate(options):
                 opt_name = opt.get("name", f"Stay {idx + 1}")
                 if len(opt_name) > 18:
@@ -616,6 +648,20 @@ def _render_lodging_carousel(
                     f"{pill_classes} text-xs px-2.5 py-0.5 rounded-full border transition-all cursor-pointer"
                 )
 
+    prev_btn.on("click", carousel.previous)
+    next_btn.on("click", carousel.next)
+
+    def on_slide_change(e: Any) -> None:
+        try:
+            val = str(e.value)
+            if val.startswith("slide_"):
+                idx = int(val.replace("slide_", ""))
+                counter_label.set_text(f"{idx + 1} of {total_options}")
+        except Exception:
+            pass
+
+    carousel.on_value_change(on_slide_change)
+
     with carousel:
         for idx, opt in enumerate(options):
             is_confirmed = opt.get("name") == current_selected.get("name")
@@ -628,36 +674,38 @@ def _render_lodging_carousel(
                 f"Handpicked for its authentic ambiance and proximity in {opt.get('location', 'the region')}.",
             )
 
-            with ui.carousel_slide(name=f"slide_{idx}").classes("p-0 flex flex-col h-full overflow-hidden"):
-                with ui.row().classes("w-full h-32 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
-                    ui.image(opt_image).classes("w-full h-full object-cover")
-                    with ui.column().classes(
-                        "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/40 to-transparent p-3 justify-end"
-                    ):
-                        with ui.row().classes("items-center justify-between w-full"):
-                            ui.label(opt.get("name", "Boutique Hotel")).classes(
-                                "text-base font-bold text-white drop-shadow"
-                            )
-                            ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
-                                "text-xs font-bold px-2 py-0.5 rounded text-white shadow-sm"
-                            )
+            with ui.carousel_slide(name=f"slide_{idx}").classes(
+                "p-0 flex flex-col h-full justify-between bg-white overflow-hidden"
+            ):
+                with ui.column().classes("w-full gap-0"):
+                    with ui.row().classes("w-full h-28 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
+                        ui.image(opt_image).classes("w-full h-full object-cover")
+                        with ui.column().classes(
+                            "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/40 to-transparent p-2.5 justify-end"
+                        ):
+                            with ui.row().classes("items-center justify-between w-full"):
+                                ui.label(opt.get("name", "Boutique Hotel")).classes(
+                                    "text-base font-bold text-white drop-shadow"
+                                )
+                                ui.badge(
+                                    f"${opt.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600"
+                                ).classes("text-xs font-bold px-2 py-0.5 rounded text-white shadow-sm")
 
-                with ui.column().classes("p-3 gap-1.5 w-full flex-grow justify-between bg-white"):
-                    with ui.column().classes("gap-1"):
+                    with ui.column().classes("p-2.5 gap-1 w-full bg-white"):
                         with ui.row().classes("items-center gap-1.5"):
                             ui.label(f"📍 {opt.get('location', '')}").classes("text-xs font-semibold text-stone-500")
                             setting = opt.get("setting")
                             if setting:
                                 ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
-                                    "text-xs px-2 py-0.5 text-orange-900 font-semibold border border-orange-200"
+                                    "text-xs px-2 py-0.2 text-orange-900 font-semibold border border-orange-200"
                                 )
                             if is_confirmed:
-                                ui.badge("✓ Current Choice", color="emerald-600").classes(
-                                    "text-xs px-2 py-0.5 text-white font-bold"
+                                ui.badge("✓ Selected Stay", color="emerald-600").classes(
+                                    "text-xs px-2 py-0.2 text-white font-bold"
                                 )
 
                         ui.label(f"💡 Why Chosen: {why_picked}").classes(
-                            "text-xs text-stone-700 leading-snug font-medium"
+                            "text-xs text-stone-700 leading-snug font-medium line-clamp-2"
                         )
 
                         # Amenity chips
@@ -668,42 +716,48 @@ def _render_lodging_carousel(
                                     "text-xs text-stone-600 font-medium px-2 py-0.5 border border-stone-200"
                                 )
 
-                    # Slide Actions: Confirm Selection & View Details
-                    with ui.row().classes("w-full items-center justify-between pt-2 border-t border-stone-100"):
+                # Slide Actions: View Details (Second window modal) & Confirm Selection
+                with ui.row().classes(
+                    "w-full items-center justify-between px-3 py-1.5 bg-stone-50 border-t border-stone-100 flex-shrink-0"
+                ):
+                    ui.button(
+                        "Property Details & Map",
+                        icon="place",
+                        on_click=lambda o=opt: _open_venue_modal(o),
+                    ).props("flat dense color=orange size=sm").classes(
+                        "text-xs font-bold text-orange-600 hover:text-orange-700 cursor-pointer relative z-20"
+                    )
+
+                    def confirm_lodging(chosen: dict[str, Any] = opt) -> None:
+                        # Update selected lodging in itinerary
+                        nights = len(result.get("itinerary", {}).get("days", [])) - 1
+                        nights = max(nights, 1)
+                        result["itinerary"]["lodging_choice"] = chosen
+
+                        # Recalculate trip total
+                        old_b = result.get("budget", {})
+                        new_lodging_cost = chosen.get("nightly_rate_usd", 350.0) * nights
+                        new_budget = calculate_trip_total(
+                            lodging_cost=new_lodging_cost,
+                            dining_cost=old_b.get("dining_total_usd", 400.0),
+                            activities_cost=old_b.get("activities_total_usd", 200.0),
+                            misc_transport_cost=old_b.get("transport_total_usd", 100.0),
+                        )
+                        result["budget"] = new_budget
+                        result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
+
+                        # Re-render canvas with new choice and budget
+                        render_itinerary_canvas(canvas_container, result)
+                        ui.notify(f"✓ Confirmed {chosen.get('name')} as your stay!", type="positive")
+
+                    if not is_confirmed:
                         ui.button(
-                            "Property Details & Map",
-                            icon="place",
-                            on_click=lambda o=opt: _open_venue_modal(o),
-                        ).props("flat dense color=orange size=sm").classes("text-xs font-bold text-orange-600")
-
-                        def confirm_lodging(chosen: dict[str, Any] = opt) -> None:
-                            # Update selected lodging in itinerary
-                            nights = len(result.get("itinerary", {}).get("days", [])) - 1
-                            nights = max(nights, 1)
-                            result["itinerary"]["lodging_choice"] = chosen
-
-                            # Recalculate trip total
-                            old_b = result.get("budget", {})
-                            new_lodging_cost = chosen.get("nightly_rate_usd", 350.0) * nights
-                            new_budget = calculate_trip_total(
-                                lodging_cost=new_lodging_cost,
-                                dining_cost=old_b.get("dining_total_usd", 400.0),
-                                activities_cost=old_b.get("activities_total_usd", 200.0),
-                                misc_transport_cost=old_b.get("transport_total_usd", 100.0),
-                            )
-                            result["budget"] = new_budget
-                            result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
-
-                            # Re-render canvas with new choice and budget
-                            render_itinerary_canvas(canvas_container, result)
-                            ui.notify(f"✓ Confirmed {chosen.get('name')} as your stay!", type="positive")
-
-                        if not is_confirmed:
-                            ui.button(
-                                "Confirm This Stay",
-                                icon="check_circle",
-                                on_click=confirm_lodging,
-                            ).props("color=primary size=sm").classes("rounded-lg text-xs font-bold px-3 py-1")
+                            "Confirm This Stay",
+                            icon="check_circle",
+                            on_click=confirm_lodging,
+                        ).props("color=primary size=sm").classes(
+                            "rounded-lg text-xs font-bold px-3 py-1 cursor-pointer relative z-20"
+                        )
 
 
 def _render_dining_spotlight(dining_picks: list[dict[str, Any]]) -> None:

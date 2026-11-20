@@ -44,6 +44,7 @@
 | **BUG-024** | Architecture / UI | NiceGUI header element nested inside row container | Runtime 500 crash log | Critical | Resolved |
 | **BUG-025** | Frontend / UI | Missing dedicated dining & activities spotlights | User feedback | Medium | Resolved |
 | **BUG-026** | Frontend / UI | Right canvas horizontal spill & missing lodging carousel buttons | User feedback & screenshot inspection | High | Resolved |
+| **BUG-027** | Frontend / UI | Excess white space with orange rings, unclickable modal, and viewport bottom clip | User screenshot inspection | High | Resolved |
 
 ---
 
@@ -199,14 +200,16 @@
 * **Impact:** Travelers could not see why specific restaurants were recommended or view itemized pricing/cuisine for meals and excursions.
 * **How Fixed:** Implemented `_render_dining_spotlight()` and `_render_activities_spotlight()`, showcasing cuisine, meal type, price tier, budget gem badges, and menu links.
 
-### BUG-026: Right Canvas Horizontal Spillage & Missing Lodging Carousel Navigation
-* **The Problem:** The right-hand canvas spilled beyond the viewport right boundary, causing an undesirable window-level horizontal/vertical scrollbar. Additionally, the lodging options card displayed only a single property with no visible navigation buttons or indicators to view the other handpicked lodging options.
-* **How Found:** User feedback with screenshot inspection (`media_1795135762722_98130498.jpg`).
-* **Impact:** Broken right canvas alignment, unpleasant full-window scrolling, and inability for travelers to view and select alternative curated hotel accommodations.
+### BUG-027: Lodging Card Excess White Space, Giant Orange Rings, Unclickable Venue Modal & Canvas Viewport Clip
+* **The Problem:** The lodging card exhibited massive unused white space containing giant Quasar orange rings (`O O O O O`), and clicking "Property Details & Map" was unclickable due to the Quasar navigation overlay intercepting pointer events. Additionally, without strict height constraints on `.nicegui-content`, the right canvas expanded downward past the visible screen fold, causing subsequent sections (dining, activities, daily timeline) to appear "scrolled out" and cut off without horizontal scrollability on narrow viewports.
+* **How Found:** User feedback with screenshot inspection (`media_1795136581449_50eca07b.jpg`).
+* **Impact:** Degraded visual design, broken property detail inspection, and blocked canvas exploration.
 * **How Fixed:**
-  1. Replaced `w-1/2` on columns with `flex-1 min-w-0` inside a `box-border overflow-hidden` row container and added strict `html, body { height: 100vh !important; max-height: 100vh !important; overflow: hidden !important; }`.
-  2. Implemented dedicated `.canvas-scroll-container` (`overflow-y: scroll !important; overflow-x: hidden !important;`) with custom Aperol-orange styling directly inside the right pane.
-  3. Added prominent navigation controls to lodging slideshow: `< Previous Stay` and `Next Stay >` arrow buttons, live `Stay X of Y` indicator, quick-jump stay selection pills (`1. Inn on Randolph`, `2. Hotel Yountville`, etc.), Quasar `control-color="orange-9"`, and unique `slide_{idx}` bindings with `on_value_change`.
+  1. Disabled Quasar native `navigation=False` and `arrows=False`, completely eliminating the giant orange rings and the overlay that blocked click events.
+  2. Reduced carousel height to a compact `h-[270px]`, eliminating excess white space.
+  3. Structured stay selection pills above the carousel container in DOM order for immediate, conflict-free switching.
+  4. Bound `.nicegui-content` to `calc(100vh - 56px)`, `.main-viewport-row` to `overflow-x: auto`, and `.canvas-scroll-container` to `height: 100%` with both active `overflow-y: auto` and `overflow-x: auto`, ensuring all itinerary sections are fully scrollable and visible inside the viewport.
+
 
 
 
