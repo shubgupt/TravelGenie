@@ -144,6 +144,9 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     scrollbar-color: #FF5A36 #F1F5F9 !important;
                     scrollbar-gutter: stable !important;
                 }
+                .canvas-scroll-container > * {
+                    flex-shrink: 0 !important;
+                }
                 .canvas-scroll-container::-webkit-scrollbar {
                     width: 10px;
                     display: block !important;
@@ -792,7 +795,7 @@ def _render_lodging_cards(
             ).classes("cursor-pointer hover:bg-orange-50")
 
     # 2. Stay selection pills (Jump to any curated option)
-    with ui.row().classes("w-full gap-1.5 mb-3 overflow-x-auto pb-1 flex-nowrap"):
+    with ui.row().classes("w-full gap-1.5 mb-3 overflow-x-auto pb-1 flex-nowrap flex-shrink-0"):
         for idx, opt in enumerate(options):
             is_curr = idx == active_index
             btn_props = "unelevated dense size=xs color=primary" if is_curr else "outline dense size=xs color=orange"
@@ -829,7 +832,7 @@ def _render_lodging_cards(
     )
 
     with ui.card().classes(
-        f"w-full bg-white {card_border} rounded-2xl p-0 overflow-hidden mb-4 transition-all shadow-sm"
+        f"w-full bg-white {card_border} rounded-2xl p-0 overflow-hidden mb-4 transition-all shadow-sm flex-shrink-0"
     ):
         # High-Resolution Picture Banner
         with ui.row().classes("w-full h-44 relative p-0 overflow-hidden rounded-none flex-shrink-0"):

@@ -268,6 +268,18 @@
   2. Applied `min-height: 0 !important;` across `.main-viewport-row`, `.canvas-scroll-container`, and `.chat-panel-container`, and enforced `overflow-y: scroll !important;` with Aperol custom scrollbar styling to ensure full, smooth vertical scrolling through all itinerary sections.
   3. Upgraded lodging selection chips with distinct Quasar props (`unelevated color=primary` vs `outline color=orange`) and styled buttons, and connected the active stay card with a prominent high-resolution image banner, setting badges, rationale, amenities, and selection controls.
 
+### BUG-032: Lodging Card Flex-Shrink Collapse & Canvas Child Vertical Compression
+* **The Problem:**
+  1. The active lodging card and the 5 stay selection pills collapsed down to a ~4px sliver in Chromium browsers because direct children of `.canvas-scroll-container` had default `flex-shrink: 1`. When the flex container calculated shrink factors against bounded height, elements with `overflow: hidden` and `p-0` were aggressively compressed down to their border lines.
+  2. Because the lodging card collapsed to 4px, the subsequent "Curated Culinary & Dining Picks" section rendered directly under the thin lines, appearing to cover or hide the lodging options.
+* **How Found:** Live browser subagent inspection and user screenshot analysis.
+* **Impact:** Travelers could not see or interact with the active lodging photo, title, rates, or confirmation buttons, and the 5 stay selection buttons were compressed into an unreadable colored stripe.
+* **How Fixed:**
+  1. Configured `.canvas-scroll-container > * { flex-shrink: 0 !important; }` in CSS to permanently prevent flexbox from crushing any itinerary card or section.
+  2. Added explicit `flex-shrink-0` to the stay selection pills row container and the active lodging card.
+  3. Verified in a live browser session via subagent that all 5 pill buttons render with full height and legible text (`1. HOTEL YOUNTVILLE ($650)`, etc.), the active lodging card displays its high-resolution photo, name, $650/night badge, rationale, amenities, and action buttons, and "Curated Culinary & Dining Picks" sits properly below it with generous vertical separation.
+
+
 
 
 
