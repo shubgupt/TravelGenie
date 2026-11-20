@@ -112,6 +112,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Romantic stone cottages, private fireplaces, couples spa",
                 "distance_to_dining": "Walking distance to Bouchon & French Laundry",
                 "renovation_advisory": None,
+                "website": "https://www.hotelyountville.com",
+                "image_url": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Meadowood Napa Valley",
@@ -121,6 +123,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Secluded woodland luxury, on-site forest hiking, private estate",
                 "distance_to_dining": "Private 250-acre valley estate",
                 "renovation_advisory": None,
+                "website": "https://www.meadowood.com",
+                "image_url": "https://images.unsplash.com/photo-1582719508461-905c673771fd?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Inn on Randolph",
@@ -131,6 +135,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Intimate historic boutique B&B, private cottage gardens, artisan farm breakfasts",
                 "distance_to_dining": "5-minute walk to downtown tasting rooms",
                 "renovation_advisory": None,
+                "website": "https://www.innonrandolph.com",
+                "image_url": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Cedar Gables Inn",
@@ -141,6 +147,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Charming historic Victorian B&B, romantic fireplaces, complimentary wine & cheese hour",
                 "distance_to_dining": "Walking distance to riverfront bistro dining",
                 "renovation_advisory": None,
+                "website": "https://www.cedargablesinn.com",
+                "image_url": "https://images.unsplash.com/photo-1571003123894-1f0594d2b5d9?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Silverado Resort & Spa",
@@ -150,6 +158,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Sprawling golf resort and tennis estate",
                 "distance_to_dining": "10-minute drive to town",
                 "renovation_advisory": "South Wing undergoing daytime facade renovations; guest noise reported between 8am-4pm.",
+                "website": "https://www.silveradoresort.com",
+                "image_url": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             },
         ]
 
@@ -163,6 +173,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Lakeside luxury lodge, private sandy beach, heated lakefront infinity pool & couples spa",
                 "distance_to_dining": "On-site lakefront fine dining",
                 "renovation_advisory": None,
+                "website": "https://edgewoodtahoe.com",
+                "image_url": "https://images.unsplash.com/photo-1571896349842-33c89424de2d?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "The Ritz-Carlton, Lake Tahoe",
@@ -172,6 +184,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Mid-mountain luxury secluded retreat, scenic gondola access & fireside mountain-view dining",
                 "distance_to_dining": "On-site dining at Manzanita; private ski-in/ski-out",
                 "renovation_advisory": None,
+                "website": "https://www.ritzcarlton.com",
+                "image_url": "https://images.unsplash.com/photo-1542314831-068cd1dbfeeb?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Sunnyside Restaurant & Lodge",
@@ -181,6 +195,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Classic lakeside timber lodge, marina views & famous artisan deck dining",
                 "distance_to_dining": "Steps to marina bistro dining",
                 "renovation_advisory": None,
+                "website": "https://www.sunnysidelodge.com",
+                "image_url": "https://images.unsplash.com/photo-1520250497591-112f2f40a3f4?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Basecamp South Lake Tahoe",
@@ -190,6 +206,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Cozy alpine lodge, rooftop hot tubs, fire pits & walking distance to lake",
                 "distance_to_dining": "Short stroll to Heavenly Village dining",
                 "renovation_advisory": None,
+                "website": "https://basecamphotels.com",
+                "image_url": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
             },
             {
                 "name": "Lakeside Inn & Casino",
@@ -199,6 +217,8 @@ def search_romantic_lodging(destination: str, budget_tier: str = "boutique") -> 
                 "vibe": "Traditional casino lodge near beach",
                 "distance_to_dining": "Central casino corridor",
                 "renovation_advisory": "Casino floor expansion & roof repair ongoing; intermittent construction noise.",
+                "website": "https://www.visitlaketahoe.com",
+                "image_url": "https://images.unsplash.com/photo-1540541338287-41700207dee6?auto=format&fit=crop&w=800&q=80",
             },
         ]
 

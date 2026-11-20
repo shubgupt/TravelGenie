@@ -172,4 +172,11 @@
 * **Impact:** Cluttered, repetitive chat responses wasting vertical screen space.
 * **How Fixed:** Added deduplication in `_auto_save_preferences()` and deduplicated `memory_facts` in `consult()`.
 
+### BUG-023: Itinerary Accordion Expansion Disappearance on Deep Scroll
+* **The Problem:** Collapsed accordion days at the bottom of the right canvas expanded downward below the scroll boundary fold without auto-scrolling into view, causing Day 2 and Day 3 events to appear to disappear upon clicking.
+* **How Found:** User reported: "Clicking on the right canvas to expand, on Day 2 or Day 3 the expanded information dissappears."
+* **Impact:** Travelers could not easily inspect later days in their itinerary.
+* **How Fixed:** Defaulted all itinerary days to open (`value=True`), added timeline event icons, and provided `pb-24` clearance on the canvas column.
+
+
 
