@@ -529,6 +529,19 @@ class TravelGeniePlanner:
                 fact = f"Enjoys {cuisine} cuisine and culinary experiences"
             elif is_budget:
                 fact = "Appreciates delicious budget-friendly local culinary gems"
+        elif choice_type == "activity":
+            act_type = str(item.get("type", "")).lower()
+            title = str(item.get("title", "")).lower()
+            if "wine" in act_type or "wine" in title:
+                fact = "Enjoys private wine tastings and winery cave tours"
+            elif "hik" in act_type or "hik" in title or "trail" in title or "nature" in title:
+                fact = "Enjoys scenic nature hikes, parks, and outdoor excursions"
+            elif "music" in act_type or "show" in title or "live" in title:
+                fact = "Enjoys evening live music, performances, and intimate shows"
+            elif "lake" in title or "boat" in title or "cruise" in title:
+                fact = "Loves scenic lake cruises, waterside views, and alpine boating"
+            else:
+                fact = f"Interested in {item.get('title', 'outdoor activities')}"
 
         if fact:
             existing = await self.memory_store.retrieve_relevant(user_id, fact, top_k=1)

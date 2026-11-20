@@ -47,6 +47,7 @@
 | **BUG-027** | Frontend / UI | Excess white space with orange rings, unclickable modal, and viewport bottom clip | User screenshot inspection | High | Resolved |
 | **BUG-028** | Frontend / Agent | WhatsApp button styling, missing hero banners, lodging/dining selection, & confirmation workflow | User feedback | High | Resolved |
 | **BUG-029** | Frontend / DB | Lodging card reel height squashed, white restaurant buttons, missing calendar bar & SQLite trip logging | User feedback & screenshot inspection | High | Resolved |
+| **BUG-030** | Frontend / Agent | Oversized calendar, missing lodging picture card & navigation buttons, absent dining/activity popups & user excursion control | User feedback | High | Resolved |
 
 ---
 
@@ -240,6 +241,20 @@
   2. Updated dining cards to explicitly display `✓ Selected for Day X - Meal` on green badges, solid `bg-emerald-600` buttons labeled `Selected (Day X - Meal)`, solid orange buttons labeled `Select Restaurant`, and outlined `Search & Menu` buttons.
   3. Built `_render_trip_calendar_bar` displaying Day of the Week, Month, and Date pills for every vacation day, complete with an interactive Quasar `ui.date` calendar dropdown and integrated day-of-week headers in the itinerary timeline.
   4. Created `user_trips` table in `AsyncVectorMemory` with `save_trip` and `get_trip_history`, integrated persistent loading on UI initialization and canvas actions, and added conversational inquiry handling in `consult()`.
+
+### BUG-030: Compact Calendar Ribbon, Visible Lodging Navigation Buttons & Showcase, Dining/Activity Popup Modals & Interactive Excursion Selection
+* **The Problem:**
+  1. The travel calendar card was vertically oversized and occupied too much canvas real estate.
+  2. The lodging reel had no visible scrolling button elements (`<` and `>` arrows or tabs) and picture cards were not rendering clearly due to CSS overflow-x wrapping.
+  3. Restaurants and curated experiences lacked detail pop-up cards with direct clickable links to Google Maps and Google Search.
+  4. Users had no control over choosing or customizing curated experiences into their itinerary, and activity costs were statically locked.
+* **How Found:** User feedback.
+* **Impact:** Reduced usability, lack of visual feedback on accommodations, missing venue links/directions, and inability for travelers to customize their excursions and activities.
+* **How Fixed:**
+  1. Replaced the bulky calendar card with a sleek, compact single-row ribbon showing travel dates, day-of-week badges (`Fri Oct 16`, `Sat Oct 17`), and an inline Quasar `ui.date` dropdown menu.
+  2. Built an interactive Lodging Showcase featuring explicit, visible `<` and `>` chevron buttons, numeric indicators (`X of Y`), quick-jump stay selector pills, and a large high-resolution picture banner (`h-44`) with guaranteed zero-clipping visibility.
+  3. Added `_open_dining_modal` and `_open_activity_modal` pop-up dialogs for both restaurants and experiences, each featuring venue details, cost breakdowns, and two clickable external links: "Open in Google Maps" and "View Menu / Explore Tickets (Google)".
+  4. Implemented interactive excursion selection (`Selected in Plan` vs `Add to Itinerary`) in `_render_activities_spotlight`, enabling travelers to choose their activities with live reactive budget recalculation and loose preference memory inference in `AsyncVectorMemory`.
 
 
 

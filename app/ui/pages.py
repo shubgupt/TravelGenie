@@ -673,7 +673,7 @@ def render_itinerary_canvas(
 
         # 7. Curated Activities & Experiences Spotlight View
         if activities_picks:
-            _render_activities_spotlight(activities_picks)
+            _render_activities_spotlight(container, result, activities_picks, planner)
 
         # 8. Transit Logistics & Departure Buffer Card (if available)
         if transit:
@@ -693,7 +693,7 @@ def _render_trip_calendar_bar(
     result: dict[str, Any],
     planner: TravelGeniePlanner | None = None,
 ) -> None:
-    """Renders an interactive calendar bar displaying month, dates, and days of the week."""
+    """Renders a sleek, compact calendar bar displaying month, dates, and days of the week."""
     itin = result.get("itinerary", {})
     days = itin.get("days", [])
     num_days = len(days) if days else 3
@@ -703,55 +703,41 @@ def _render_trip_calendar_bar(
         start_dt = datetime.datetime.strptime(start_date_str, "%Y-%m-%d")
     except Exception:
         start_dt = datetime.datetime(2026, 10, 16)
+    end_dt = start_dt + datetime.timedelta(days=max(num_days - 1, 0))
 
-    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 p-3.5 mb-4 rounded-xl shadow-sm"):
-        with ui.row().classes("items-center justify-between w-full mb-2.5"):
+    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 px-3.5 py-2 mb-3 rounded-xl shadow-xs"):
+        with ui.row().classes("items-center justify-between w-full flex-wrap gap-2"):
             with ui.row().classes("items-center gap-2"):
-                ui.icon("calendar_month", size="20px").classes("text-orange-500")
-                ui.label("Travel Calendar & Days of Week").classes("font-bold text-stone-900 text-sm")
-            ui.badge(f"{num_days} Days • {max(num_days - 1, 1)} Nights", color="orange-100").classes(
-                "text-xs font-bold text-orange-950 px-2 py-0.5 border border-orange-200"
-            )
+                ui.icon("calendar_month", size="18px").classes("text-orange-500")
+                ui.label(f"Dates: {start_dt.strftime('%a, %b %d')} – {end_dt.strftime('%a, %b %d, %Y')}").classes(
+                    "font-bold text-stone-900 text-xs"
+                )
+                ui.badge(f"{num_days}D • {max(num_days - 1, 1)}N", color="orange-100").classes(
+                    "text-[10px] font-bold text-orange-950 px-1.5 py-0.2 border border-orange-200"
+                )
 
-        with ui.row().classes("w-full gap-2 items-center flex-wrap"):
-            for i in range(num_days):
-                current_dt = start_dt + datetime.timedelta(days=i)
-                day_of_week = current_dt.strftime("%A")
-                month_name = current_dt.strftime("%B")
-                day_num = current_dt.strftime("%d")
-                day_title = days[i].get("title", f"Day {i + 1}") if i < len(days) else f"Day {i + 1}"
+            # Compact day badges with day of week and date
+            with ui.row().classes("items-center gap-1.5 flex-wrap"):
+                for i in range(num_days):
+                    c_dt = start_dt + datetime.timedelta(days=i)
+                    ui.badge(f"Day {i + 1}: {c_dt.strftime('%a %b %d')}", color="stone-100").classes(
+                        "text-[10px] font-bold text-stone-700 px-2 py-0.5 border border-stone-200"
+                    )
 
-                with ui.card().classes(
-                    "flex-1 min-w-[130px] bg-gradient-to-br from-stone-50 to-orange-50/40 border border-stone-200 p-2.5 rounded-xl shadow-xs"
+                with (
+                    ui.button("Change Dates", icon="event")
+                    .props("flat dense size=xs color=orange")
+                    .classes("text-xs font-bold text-orange-600 cursor-pointer hover:bg-orange-50 rounded ml-1")
                 ):
-                    with ui.row().classes("items-center justify-between w-full"):
-                        ui.badge(f"Day {i + 1}", color="orange-600").classes(
-                            "text-white font-extrabold text-[10px] px-1.5 py-0.2 rounded"
-                        )
-                        ui.label(day_of_week).classes("text-xs font-bold text-stone-800 uppercase tracking-wider")
-                    ui.label(f"{month_name} {day_num}").classes("text-sm font-extrabold text-stone-900 mt-1")
-                    ui.label(day_title).classes("text-[11px] text-stone-500 truncate mt-0.5")
+                    with ui.menu().classes("p-2"):
 
-        with ui.row().classes("items-center justify-between w-full mt-2 pt-2 border-t border-stone-100"):
-            end_dt = start_dt + datetime.timedelta(days=max(num_days - 1, 0))
-            ui.label(f"Trip Dates: {start_dt.strftime('%A, %b %d')} – {end_dt.strftime('%A, %b %d, %Y')}").classes(
-                "text-xs font-semibold text-stone-600"
-            )
+                        def on_date_change(e: Any) -> None:
+                            new_val = str(e.value)
+                            result["start_date"] = new_val
+                            render_itinerary_canvas(container, result, planner)
+                            ui.notify(f"Updated travel start date to {new_val}", type="positive")
 
-            with (
-                ui.button("Select Dates / Calendar", icon="event")
-                .props("flat dense size=xs color=orange")
-                .classes("text-xs font-bold text-orange-600 cursor-pointer")
-            ):
-                with ui.menu().classes("p-2"):
-
-                    def on_date_change(e: Any) -> None:
-                        new_val = str(e.value)
-                        result["start_date"] = new_val
-                        render_itinerary_canvas(container, result, planner)
-                        ui.notify(f"Updated travel start date to {new_val}", type="positive")
-
-                    ui.date(value=start_date_str, on_change=on_date_change).props("color=orange minimal")
+                        ui.date(value=start_date_str, on_change=on_date_change).props("color=orange minimal")
 
 
 def _render_lodging_cards(
@@ -760,136 +746,290 @@ def _render_lodging_cards(
     options: list[dict[str, Any]],
     planner: TravelGeniePlanner | None = None,
 ) -> None:
-    """Renders horizontal scrollable reel of handpicked lodging options with selection triggers."""
+    """Renders interactive lodging showcase with visible scrolling buttons, stay selector pills, and picture banner."""
     current_selected = result.get("itinerary", {}).get("lodging_choice", {})
     if not options:
         options = [current_selected] if current_selected else []
 
     total_options = len(options)
+    # Track active view index across renders
+    active_index = result.get("lodging_view_index", 0)
+    if active_index >= total_options:
+        active_index = 0
 
-    # 1. Header
+    # 1. Header with explicit visible scrolling button elements
     with ui.row().classes("items-center justify-between w-full mb-2"):
         with ui.row().classes("items-center gap-2"):
-            ui.icon("hotel", size="22px").classes("text-orange-500")
+            ui.icon("hotel", size="20px").classes("text-orange-500")
             ui.label("Handpicked Lodging Options").classes("font-bold text-stone-900 text-sm")
-            ui.badge(f"{total_options} Stays", color="orange-100").classes(
+            ui.badge(f"{total_options} Curated Stays", color="orange-100").classes(
                 "text-xs text-orange-950 font-bold px-2 py-0.5 border border-orange-200"
             )
-        ui.label("← Scroll Horizontally to Compare Stays →").classes("text-xs text-stone-400 font-semibold italic")
 
-    # 2. Horizontal Scroll Reel
-    with ui.row().classes("w-full gap-4 overflow-x-auto no-wrap pb-3 pt-1 scroll-smooth lodging-scroll-reel"):
-        for opt in options:
-            is_selected = opt.get("name") == current_selected.get("name")
-            opt_image = opt.get(
-                "image_url",
-                "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
-            )
-            why_picked = opt.get(
-                "why_picked",
-                f"Handpicked for its authentic ambiance and proximity in {opt.get('location', 'the region')}.",
-            )
-            card_border = (
-                "border-2 border-emerald-500 shadow-md ring-2 ring-emerald-100"
-                if is_selected
-                else "border border-stone-200 shadow-sm"
+        with ui.row().classes("items-center gap-1.5"):
+
+            def prev_stay() -> None:
+                result["lodging_view_index"] = (active_index - 1) % total_options
+                render_itinerary_canvas(canvas_container, result, planner)
+
+            def next_stay() -> None:
+                result["lodging_view_index"] = (active_index + 1) % total_options
+                render_itinerary_canvas(canvas_container, result, planner)
+
+            ui.button(icon="chevron_left", on_click=prev_stay).props(
+                "dense round outline size=sm color=orange"
+            ).classes("cursor-pointer hover:bg-orange-50")
+            ui.label(f"{active_index + 1} of {total_options}").classes("text-xs font-bold text-stone-700 px-1")
+            ui.button(icon="chevron_right", on_click=next_stay).props(
+                "dense round outline size=sm color=orange"
+            ).classes("cursor-pointer hover:bg-orange-50")
+
+    # 2. Stay selection pills (Jump to any curated option)
+    with ui.row().classes("w-full gap-1.5 mb-2.5 overflow-x-auto pb-1 flex-nowrap"):
+        for idx, opt in enumerate(options):
+            is_curr = idx == active_index
+            pill_style = (
+                "bg-orange-500 text-white font-bold"
+                if is_curr
+                else "bg-stone-100 text-stone-700 hover:bg-stone-200 font-medium"
             )
 
-            with ui.card().classes(
-                f"w-[370px] min-w-[370px] max-w-[370px] flex-shrink-0 bg-white {card_border} "
-                "rounded-2xl p-0 overflow-hidden flex flex-col justify-between transition-all"
+            def jump_to_stay(i: int = idx) -> None:
+                result["lodging_view_index"] = i
+                render_itinerary_canvas(canvas_container, result, planner)
+
+            ui.button(
+                f"{idx + 1}. {opt.get('name', 'Stay')[:16]} (${opt.get('nightly_rate_usd', 0):,.0f})",
+                on_click=jump_to_stay,
+            ).props("dense size=xs").classes(
+                f"text-xs px-2.5 py-1 rounded-lg border border-stone-200 cursor-pointer flex-shrink-0 {pill_style}"
+            )
+
+    # 3. Active Stay Showcase Card (Prominent Picture, Rationale & Actions)
+    opt = options[active_index]
+    is_selected = opt.get("name") == current_selected.get("name")
+    opt_image = opt.get(
+        "image_url",
+        "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
+    )
+    why_picked = opt.get(
+        "why_picked",
+        f"Handpicked for its authentic ambiance and proximity in {opt.get('location', 'the region')}.",
+    )
+    card_border = (
+        "border-2 border-emerald-500 shadow-md ring-2 ring-emerald-100"
+        if is_selected
+        else "border border-stone-200 shadow-sm"
+    )
+
+    with ui.card().classes(
+        f"w-full bg-white {card_border} rounded-2xl p-0 overflow-hidden mb-4 transition-all shadow-sm"
+    ):
+        # High-Resolution Picture Banner
+        with ui.row().classes("w-full h-44 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
+            ui.image(opt_image).classes("w-full h-full object-cover")
+            with ui.column().classes(
+                "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/30 to-transparent p-3 justify-end"
             ):
-                with ui.column().classes("w-full gap-0"):
-                    # Property Image Banner
-                    with ui.row().classes("w-full h-36 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
-                        ui.image(opt_image).classes("w-full h-full object-cover")
-                        with ui.column().classes(
-                            "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/30 to-transparent p-2.5 justify-end"
-                        ):
-                            with ui.row().classes("items-center justify-between w-full"):
-                                ui.label(opt.get("name", "Boutique Stay")).classes(
-                                    "text-sm font-bold text-white drop-shadow truncate max-w-[250px]"
-                                )
-                                ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f}/nt", color="orange-600").classes(
-                                    "text-xs font-bold px-2 py-0.5 rounded text-white shadow"
-                                )
-
-                    # Property Details
-                    with ui.column().classes("p-3 gap-1.5 w-full bg-white"):
-                        with ui.row().classes("items-center justify-between w-full"):
-                            ui.label(f"📍 {opt.get('location', '')}").classes(
-                                "text-xs font-semibold text-stone-500 truncate max-w-[220px]"
-                            )
-                            if is_selected:
-                                ui.badge("✓ Selected Stay", color="emerald-600").classes(
-                                    "text-xs px-2 py-0.5 text-white font-bold bg-emerald-600"
-                                )
-                            else:
-                                setting = opt.get("setting")
-                                if setting:
-                                    ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
-                                        "text-xs px-2 py-0.5 text-orange-900 font-semibold"
-                                    )
-
-                        ui.label(f"💡 Why Chosen: {why_picked}").classes(
-                            "text-xs text-stone-700 leading-normal font-medium line-clamp-3"
+                with ui.row().classes("items-center justify-between w-full"):
+                    with ui.column().classes("gap-0"):
+                        ui.label(opt.get("name", "Boutique Stay")).classes(
+                            "text-base font-extrabold text-white drop-shadow"
                         )
-
-                        # Amenities
-                        amenities = opt.get("amenities", ["Pool & Spa", "Free WiFi", "Breakfast", "Parking"])
-                        with ui.row().classes("gap-1 mt-0.5 flex-wrap"):
-                            for a in amenities[:3]:
-                                ui.badge(a, color="stone-100").classes(
-                                    "text-xs text-stone-600 font-medium px-2 py-0.5 border border-stone-200"
-                                )
-
-                # Action Footer: Details & Map, and Select
-                with ui.row().classes(
-                    "w-full items-center justify-between px-3 py-2.5 bg-stone-50 border-t border-stone-100"
-                ):
-                    ui.button(
-                        "Details & Map",
-                        icon="place",
-                        on_click=lambda o=opt: _open_venue_modal(o),
-                    ).props("outline dense size=xs color=orange").classes(
-                        "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-2 py-1 rounded-lg cursor-pointer"
+                        ui.label(f"📍 {opt.get('location', '')}").classes(
+                            "text-xs font-semibold text-stone-200 drop-shadow"
+                        )
+                    ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
+                        "text-xs font-bold px-2.5 py-1 rounded-lg text-white shadow"
                     )
 
-                    def select_stay(chosen: dict[str, Any] = opt) -> None:
-                        nights = len(result.get("itinerary", {}).get("days", [])) - 1
-                        nights = max(nights, 1)
-                        result["itinerary"]["lodging_choice"] = chosen
+        # Details, Setting & Amenities
+        with ui.column().classes("p-3.5 gap-2 w-full bg-white"):
+            with ui.row().classes("items-center justify-between w-full"):
+                setting = opt.get("setting")
+                if setting:
+                    ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
+                        "text-xs px-2.5 py-0.5 text-orange-950 font-bold"
+                    )
+                if is_selected:
+                    ui.badge("✓ Currently Selected Stay", color="emerald-600").classes(
+                        "text-xs px-2.5 py-0.5 text-white font-bold bg-emerald-600"
+                    )
+                else:
+                    ui.label(f"Option {active_index + 1} of {total_options}").classes(
+                        "text-xs text-stone-400 font-semibold"
+                    )
 
-                        # Recalculate trip total
-                        old_b = result.get("budget", {})
-                        new_lodging_cost = chosen.get("nightly_rate_usd", 350.0) * nights
-                        new_budget = calculate_trip_total(
-                            lodging_cost=new_lodging_cost,
-                            dining_cost=old_b.get("dining_total_usd", 400.0),
-                            activities_cost=old_b.get("activities_total_usd", 200.0),
-                            misc_transport_cost=old_b.get("transport_total_usd", 100.0),
+            ui.label(f"💡 Why Chosen: {why_picked}").classes("text-xs text-stone-700 leading-relaxed font-medium")
+
+            amenities = opt.get("amenities", ["Pool & Spa", "Free WiFi", "Breakfast", "Parking"])
+            with ui.row().classes("gap-1.5 mt-0.5 flex-wrap"):
+                for a in amenities:
+                    ui.badge(a, color="stone-100").classes(
+                        "text-xs text-stone-600 font-medium px-2 py-0.5 border border-stone-200"
+                    )
+
+        # Action Footer: Details & Map Modal and Selection Trigger
+        with ui.row().classes(
+            "w-full items-center justify-between px-3.5 py-2.5 bg-stone-50 border-t border-stone-100"
+        ):
+            ui.button(
+                "Details & Map",
+                icon="place",
+                on_click=lambda o=opt: _open_venue_modal(o),
+            ).props("outline dense size=xs color=orange").classes(
+                "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-3 py-1.5 rounded-lg cursor-pointer"
+            )
+
+            def select_stay(chosen: dict[str, Any] = opt) -> None:
+                nights = len(result.get("itinerary", {}).get("days", [])) - 1
+                nights = max(nights, 1)
+                result["itinerary"]["lodging_choice"] = chosen
+
+                # Recalculate trip total
+                old_b = result.get("budget", {})
+                new_lodging_cost = chosen.get("nightly_rate_usd", 350.0) * nights
+                new_budget = calculate_trip_total(
+                    lodging_cost=new_lodging_cost,
+                    dining_cost=old_b.get("dining_total_usd", 400.0),
+                    activities_cost=old_b.get("activities_total_usd", 200.0),
+                    misc_transport_cost=old_b.get("transport_total_usd", 100.0),
+                )
+                result["budget"] = new_budget
+                result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
+
+                if planner:
+                    asyncio.create_task(planner.infer_preference_from_choice(_DEMO_USER_ID, "lodging", chosen))
+                    asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
+
+                render_itinerary_canvas(canvas_container, result, planner)
+                ui.notify(f"✓ Selected {chosen.get('name')} as your stay!", type="positive")
+
+            if is_selected:
+                ui.badge("✓ Selected Stay", color="emerald-600").classes(
+                    "text-xs font-bold px-3.5 py-1.5 text-white bg-emerald-600 rounded-lg shadow-sm"
+                )
+            else:
+                ui.button("Select This Stay", icon="check_circle", on_click=select_stay).props(
+                    "unelevated size=xs"
+                ).classes(
+                    "bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold px-3.5 py-1.5 cursor-pointer shadow-sm"
+                )
+
+
+def _open_dining_modal(item: dict[str, Any], destination: str = "California") -> None:
+    """Renders pop-up detail card for curated dining pick with direct links."""
+    name = item.get("name", "Bistro")
+    meal = item.get("meal", "Dinner")
+    cuisine = item.get("cuisine", "Regional Fare")
+    price_rating = item.get("price_rating", "$$")
+    cost_for_two = item.get("estimated_cost_for_two_usd", 120)
+    is_budget = item.get("is_budget_gem", False)
+    search_url = f"https://www.google.com/search?q={urllib.parse.quote(name + ' restaurant ' + destination)}"
+    maps_url = f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote(name + ' ' + destination)}"
+
+    with (
+        ui.dialog() as dialog,
+        ui.card().classes(
+            "p-0 rounded-3xl bg-white max-w-lg w-full border border-stone-200 shadow-2xl overflow-hidden"
+        ),
+    ):
+        with ui.column().classes("bg-gradient-to-r from-orange-500 to-amber-500 p-5 text-white w-full relative"):
+            with ui.row().classes("items-center justify-between w-full"):
+                with ui.column().classes("gap-0"):
+                    ui.label(name).classes("text-xl font-extrabold text-white drop-shadow")
+                    ui.label(f"🍽️ {meal} • {cuisine}").classes("text-xs text-orange-100 font-medium")
+                ui.button(icon="close", on_click=dialog.close).props("flat round color=white size=sm").classes(
+                    "bg-black/30 hover:bg-black/50"
+                )
+
+        with ui.column().classes("p-5 gap-3 w-full"):
+            with ui.row().classes("items-center justify-between w-full"):
+                with ui.row().classes("gap-1.5 items-center"):
+                    ui.badge(price_rating, color="orange-100").classes("text-xs px-2.5 py-1 text-orange-950 font-bold")
+                    if is_budget:
+                        ui.badge("Budget-Friendly Gem", color="emerald-100").classes(
+                            "text-xs px-2.5 py-1 text-emerald-900 font-bold"
                         )
-                        result["budget"] = new_budget
-                        result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
+                ui.label(f"Est. ${cost_for_two:,.0f} for Two").classes("text-sm font-extrabold text-orange-600")
 
-                        # Infer preference loosely in memory
-                        if planner:
-                            asyncio.create_task(planner.infer_preference_from_choice(_DEMO_USER_ID, "lodging", chosen))
-                            asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
+            ui.label(
+                f"Curated dining highlight in {destination}. Featuring seasonal dishes, local ingredients, and romantic ambiance."
+            ).classes("text-xs text-stone-600 leading-relaxed")
 
-                        render_itinerary_canvas(canvas_container, result, planner)
-                        ui.notify(f"✓ Selected {chosen.get('name')} as your stay!", type="positive")
+            with ui.row().classes("w-full items-center justify-between pt-3 border-t border-stone-200 gap-2"):
+                ui.button(
+                    "Open in Google Maps",
+                    icon="place",
+                    on_click=lambda: ui.navigate.to(maps_url, new_tab=True),
+                ).props("outline size=xs color=orange").classes(
+                    "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-3 py-1.5 rounded-xl cursor-pointer"
+                )
+                ui.button(
+                    "View Menu & Reviews (Google)",
+                    icon="launch",
+                    on_click=lambda: ui.navigate.to(search_url, new_tab=True),
+                ).props("color=primary size=xs unelevated").classes(
+                    "text-xs font-bold px-3 py-1.5 rounded-xl text-white cursor-pointer shadow-sm"
+                )
 
-                    if is_selected:
-                        ui.badge("✓ Selected Stay", color="emerald-600").classes(
-                            "text-xs font-bold px-3 py-1.5 text-white bg-emerald-600 rounded-lg shadow-sm"
-                        )
-                    else:
-                        ui.button("Select This Stay", icon="check_circle", on_click=select_stay).props(
-                            "unelevated size=xs"
-                        ).classes(
-                            "bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold px-3 py-1.5 cursor-pointer shadow-sm"
-                        )
+    dialog.open()
+
+
+def _open_activity_modal(item: dict[str, Any], destination: str = "California") -> None:
+    """Renders pop-up detail card for curated experience with direct links."""
+    title = item.get("title", "Experience")
+    act_type = item.get("type", "Excursion")
+    cost = item.get("cost_for_two_usd", 0)
+    details = item.get("details", "")
+    search_url = f"https://www.google.com/search?q={urllib.parse.quote(title + ' ' + destination)}"
+    maps_url = f"https://www.google.com/maps/search/?api=1&query={urllib.parse.quote(title + ' ' + destination)}"
+
+    with (
+        ui.dialog() as dialog,
+        ui.card().classes(
+            "p-0 rounded-3xl bg-white max-w-lg w-full border border-stone-200 shadow-2xl overflow-hidden"
+        ),
+    ):
+        with ui.column().classes("bg-gradient-to-r from-orange-500 to-amber-600 p-5 text-white w-full relative"):
+            with ui.row().classes("items-center justify-between w-full"):
+                with ui.column().classes("gap-0"):
+                    ui.label(title).classes("text-xl font-extrabold text-white drop-shadow")
+                    ui.label(f"✨ {act_type} in {destination}").classes("text-xs text-orange-100 font-medium")
+                ui.button(icon="close", on_click=dialog.close).props("flat round color=white size=sm").classes(
+                    "bg-black/30 hover:bg-black/50"
+                )
+
+        with ui.column().classes("p-5 gap-3 w-full"):
+            with ui.row().classes("items-center justify-between w-full"):
+                ui.badge(act_type, color="orange-100").classes(
+                    "text-xs px-2.5 py-1 text-orange-950 font-bold border border-orange-200"
+                )
+                cost_text = "Free Excursion" if cost == 0 else f"${cost:,.0f} for Two"
+                ui.label(cost_text).classes("text-sm font-extrabold text-orange-600")
+
+            ui.label(details).classes("text-xs text-stone-700 leading-relaxed")
+            ui.label("💡 Tip: Advance reservation recommended during peak weekend getaway hours.").classes(
+                "text-xs text-stone-500 italic"
+            )
+
+            with ui.row().classes("w-full items-center justify-between pt-3 border-t border-stone-200 gap-2"):
+                ui.button(
+                    "View on Google Maps",
+                    icon="place",
+                    on_click=lambda: ui.navigate.to(maps_url, new_tab=True),
+                ).props("outline size=xs color=orange").classes(
+                    "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-3 py-1.5 rounded-xl cursor-pointer"
+                )
+                ui.button(
+                    "Explore Tickets & Info (Google)",
+                    icon="launch",
+                    on_click=lambda: ui.navigate.to(search_url, new_tab=True),
+                ).props("color=primary size=xs unelevated").classes(
+                    "text-xs font-bold px-3 py-1.5 rounded-xl text-white cursor-pointer shadow-sm"
+                )
+
+    dialog.open()
 
 
 def _render_dining_spotlight(
@@ -898,7 +1038,8 @@ def _render_dining_spotlight(
     dining_picks: list[dict[str, Any]],
     planner: TravelGeniePlanner | None = None,
 ) -> None:
-    """Renders dedicated cards showcasing curated dining and culinary gems with interactive selection."""
+    """Renders dedicated cards showcasing curated dining and culinary gems with interactive selection and popup details."""
+    destination = result.get("itinerary", {}).get("destination", "California")
     selected_dining_names = result.get("selected_dining_names")
     if selected_dining_names is None:
         # Default: first two dining recommendations are pre-selected in the proposed itinerary
@@ -962,9 +1103,10 @@ def _render_dining_spotlight(
                         "text-xs font-semibold text-stone-700"
                     )
                     with ui.row().classes("items-center gap-2"):
-                        url = f"https://www.google.com/search?q={urllib.parse.quote(d_name + ' dining')}"
                         ui.button(
-                            "Search & Menu", icon="launch", on_click=lambda u=url: ui.navigate.to(u, new_tab=True)
+                            "Details & Menu",
+                            icon="restaurant_menu",
+                            on_click=lambda item=d: _open_dining_modal(item, destination),
                         ).props("outline size=xs color=orange").classes(
                             "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-2.5 py-1 rounded-lg cursor-pointer"
                         )
@@ -1001,28 +1143,113 @@ def _render_dining_spotlight(
                             )
 
 
-def _render_activities_spotlight(activities_picks: list[dict[str, Any]]) -> None:
-    """Renders dedicated cards showcasing curated experiences and entertainment."""
+def _render_activities_spotlight(
+    canvas_container: ui.column,
+    result: dict[str, Any],
+    activities_picks: list[dict[str, Any]],
+    planner: TravelGeniePlanner | None = None,
+) -> None:
+    """Renders dedicated cards showcasing curated experiences and entertainment with user selection."""
+    destination = result.get("itinerary", {}).get("destination", "California")
+    selected_activity_titles = result.get("selected_activity_titles")
+    if selected_activity_titles is None:
+        # Default: first activity is pre-selected into the itinerary
+        selected_activity_titles = [activities_picks[0].get("title")] if activities_picks else []
+        result["selected_activity_titles"] = selected_activity_titles
+
     with ui.row().classes("items-center justify-between w-full mb-2"):
         with ui.row().classes("items-center gap-2"):
             ui.icon("attractions", size="20px").classes("text-orange-500")
             ui.label("Curated Experiences & Excursions").classes("font-bold text-stone-900 text-sm")
-        ui.label(f"{len(activities_picks)} Experiences").classes("text-xs text-stone-400 font-semibold")
+        ui.label(f"{len(activities_picks)} Experiences • Click to Choose").classes(
+            "text-xs text-stone-400 font-semibold"
+        )
 
-    with ui.column().classes("w-full gap-2 mb-4"):
+    with ui.column().classes("w-full gap-2.5 mb-4"):
         for act in activities_picks:
+            title = act.get("title", "Experience")
+            is_selected = title in selected_activity_titles
             cost = act.get("cost_for_two_usd", 0)
             cost_label = "Free Excursion" if cost == 0 else f"${cost:,.0f} for 2"
             cost_color = "emerald-600" if cost == 0 else "orange-600"
+            card_border = (
+                "border-2 border-emerald-500 shadow-md ring-1 ring-emerald-200"
+                if is_selected
+                else "border border-stone-200 shadow-sm"
+            )
 
-            with ui.card().classes("w-full bg-white border border-stone-200 p-3.5 rounded-xl shadow-sm"):
+            with ui.card().classes(f"w-full bg-white {card_border} p-3.5 rounded-xl transition-all"):
                 with ui.row().classes("items-center justify-between w-full mb-1"):
                     with ui.row().classes("items-center gap-2"):
                         ui.icon("local_activity", size="18px").classes("text-orange-500")
-                        ui.label(act.get("title", "Experience")).classes("text-xs font-bold text-stone-900")
+                        ui.label(title).classes("text-xs font-bold text-stone-900")
+                        if is_selected:
+                            ui.badge("✓ Selected in Itinerary", color="emerald-600").classes(
+                                "text-[10px] font-bold px-2 py-0.5 text-white bg-emerald-600 rounded"
+                            )
                     ui.badge(cost_label, color=cost_color).classes("text-xs font-bold px-2 py-0.5 text-white")
 
                 ui.label(act.get("details", "")).classes("text-xs text-stone-600 leading-relaxed pl-6")
+
+                # Action Footer: Details & Info Popup, and Select/Deselect
+                with ui.row().classes("items-center justify-between w-full mt-2 pt-2 border-t border-stone-100 pl-6"):
+                    ui.button(
+                        "Details & Info",
+                        icon="info",
+                        on_click=lambda a=act: _open_activity_modal(a, destination),
+                    ).props("outline size=xs color=orange").classes(
+                        "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-2.5 py-1 rounded-lg cursor-pointer"
+                    )
+
+                    def toggle_activity(item: dict[str, Any] = act, t: str = title) -> None:
+                        if t in result["selected_activity_titles"]:
+                            if len(result["selected_activity_titles"]) > 1:
+                                result["selected_activity_titles"].remove(t)
+                                ui.notify(f"Removed '{t}' from itinerary activities", type="info")
+                            else:
+                                ui.notify("At least one excursion must remain in your itinerary", type="warning")
+                                return
+                        else:
+                            result["selected_activity_titles"].append(t)
+                            if planner:
+                                asyncio.create_task(
+                                    planner.infer_preference_from_choice(_DEMO_USER_ID, "activity", item)
+                                )
+                            ui.notify(f"✓ Added '{t}' to your itinerary!", type="positive")
+
+                        # Recalculate activities cost & grand total
+                        old_b = result.get("budget", {})
+                        new_act_cost = sum(
+                            a.get("cost_for_two_usd", 0.0)
+                            for a in activities_picks
+                            if a.get("title") in result["selected_activity_titles"]
+                        )
+                        new_budget = calculate_trip_total(
+                            lodging_cost=old_b.get("lodging_total_usd", 600.0),
+                            dining_cost=old_b.get("dining_total_usd", 360.0),
+                            activities_cost=new_act_cost,
+                            misc_transport_cost=old_b.get("transport_total_usd", 120.0),
+                        )
+                        result["budget"] = new_budget
+                        result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
+
+                        if planner:
+                            asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
+
+                        render_itinerary_canvas(canvas_container, result, planner)
+
+                    if is_selected:
+                        ui.button("Selected in Plan", icon="check_circle", on_click=toggle_activity).props(
+                            "unelevated size=xs"
+                        ).classes(
+                            "bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
+                        )
+                    else:
+                        ui.button("Add to Itinerary", icon="add_circle", on_click=toggle_activity).props(
+                            "unelevated size=xs"
+                        ).classes(
+                            "bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
+                        )
 
 
 def _render_safety_card(safety: dict[str, Any]) -> None:
