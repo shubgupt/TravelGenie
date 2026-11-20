@@ -94,16 +94,18 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     padding: 0 !important;
                 }
                 .nicegui-content {
-                    height: calc(100vh - 56px) !important;
-                    max-height: calc(100vh - 56px) !important;
+                    height: calc(100vh - 58px) !important;
+                    max-height: calc(100vh - 58px) !important;
+                    min-height: 0 !important;
                     overflow: hidden !important;
-                    padding: 12px !important;
+                    padding: 10px 14px 14px 14px !important;
                     box-sizing: border-box !important;
                 }
                 .main-viewport-row {
                     width: 100% !important;
                     height: 100% !important;
                     max-height: 100% !important;
+                    min-height: 0 !important;
                     display: flex !important;
                     flex-direction: row !important;
                     flex-wrap: nowrap !important;
@@ -118,6 +120,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     max-width: 50% !important;
                     height: 100% !important;
                     max-height: 100% !important;
+                    min-height: 0 !important;
                     overflow: hidden !important;
                     display: flex !important;
                     flex-direction: column !important;
@@ -129,17 +132,21 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     max-width: 50% !important;
                     height: 100% !important;
                     max-height: 100% !important;
-                    overflow-y: auto !important;
-                    overflow-x: auto !important;
+                    min-height: 0 !important;
+                    overflow-y: scroll !important;
+                    overflow-x: hidden !important;
                     display: flex !important;
                     flex-direction: column !important;
                     box-sizing: border-box !important;
-                    scrollbar-width: thin;
-                    scrollbar-color: #FF5A36 #F1F5F9;
+                    padding-top: 16px !important;
+                    padding-bottom: 40px !important;
+                    scrollbar-width: thin !important;
+                    scrollbar-color: #FF5A36 #F1F5F9 !important;
+                    scrollbar-gutter: stable !important;
                 }
                 .canvas-scroll-container::-webkit-scrollbar {
                     width: 10px;
-                    height: 10px;
+                    display: block !important;
                 }
                 .canvas-scroll-container::-webkit-scrollbar-track {
                     background: #F1F5F9;
@@ -613,7 +620,7 @@ def render_itinerary_canvas(
     with container:
         # 1. Travel Hero Destination Banner with Scenic Cover Photo
         with ui.card().classes(
-            "w-full max-w-full relative overflow-hidden mb-4 rounded-2xl shadow-md border border-stone-200 p-0 flex-shrink-0"
+            "w-full max-w-full relative overflow-hidden mb-4 mt-2 rounded-2xl shadow-md border border-stone-200 p-0 flex-shrink-0"
         ):
             ui.image(cover_image_url).classes("w-full h-44 object-cover")
             with ui.column().classes(
@@ -785,13 +792,14 @@ def _render_lodging_cards(
             ).classes("cursor-pointer hover:bg-orange-50")
 
     # 2. Stay selection pills (Jump to any curated option)
-    with ui.row().classes("w-full gap-1.5 mb-2.5 overflow-x-auto pb-1 flex-nowrap"):
+    with ui.row().classes("w-full gap-1.5 mb-3 overflow-x-auto pb-1 flex-nowrap"):
         for idx, opt in enumerate(options):
             is_curr = idx == active_index
-            pill_style = (
-                "bg-orange-500 text-white font-bold"
+            btn_props = "unelevated dense size=xs color=primary" if is_curr else "outline dense size=xs color=orange"
+            btn_classes = (
+                "text-xs font-bold px-3 py-1 rounded-lg shadow-xs cursor-pointer flex-shrink-0"
                 if is_curr
-                else "bg-stone-100 text-stone-700 hover:bg-stone-200 font-medium"
+                else "text-xs font-semibold px-3 py-1 rounded-lg border border-stone-300 text-stone-700 bg-white hover:bg-orange-50 cursor-pointer flex-shrink-0"
             )
 
             def jump_to_stay(i: int = idx) -> None:
@@ -801,9 +809,7 @@ def _render_lodging_cards(
             ui.button(
                 f"{idx + 1}. {opt.get('name', 'Stay')[:16]} (${opt.get('nightly_rate_usd', 0):,.0f})",
                 on_click=jump_to_stay,
-            ).props("dense size=xs").classes(
-                f"text-xs px-2.5 py-1 rounded-lg border border-stone-200 cursor-pointer flex-shrink-0 {pill_style}"
-            )
+            ).props(btn_props).classes(btn_classes)
 
     # 3. Active Stay Showcase Card (Prominent Picture, Rationale & Actions)
     opt = options[active_index]
@@ -874,7 +880,7 @@ def _render_lodging_cards(
             "w-full items-center justify-between px-3.5 py-2.5 bg-stone-50 border-t border-stone-100"
         ):
             ui.button(
-                "Details & Map",
+                "Property Details & Map",
                 icon="place",
                 on_click=lambda o=opt: _open_venue_modal(o),
             ).props("outline dense size=xs color=orange").classes(

@@ -256,6 +256,19 @@
   3. Added `_open_dining_modal` and `_open_activity_modal` pop-up dialogs for both restaurants and experiences, each featuring venue details, cost breakdowns, and two clickable external links: "Open in Google Maps" and "View Menu / Explore Tickets (Google)".
   4. Implemented interactive excursion selection (`Selected in Plan` vs `Add to Itinerary`) in `_render_activities_spotlight`, enabling travelers to choose their activities with live reactive budget recalculation and loose preference memory inference in `AsyncVectorMemory`.
 
+### BUG-031: Right Canvas Vertical Viewport Clipping, Hero Banner Top Truncation, and Lodging Showcase Layout
+* **The Problem:**
+  1. The destination hero banner at the top of the right canvas was truncated along its top border due to lack of top breathing room/margin colliding with the container scroll edge.
+  2. The lodging option card was cut off and not showing up well because `.canvas-scroll-container` and its flex parents lacked `min-height: 0 !important;` in flexbox layout, causing the container to expand past the screen viewport without triggering its own vertical scrollbar and getting clipped by the outer layout.
+  3. The stay selection pills lacked distinct styling and elevation, causing them to appear as thin orange slivers right above the clipped boundary.
+* **How Found:** User screenshot and UI feedback.
+* **Impact:** Travelers could not view the active lodging picture card, price, why chosen rationale, amenities, or stay confirmation buttons because the content was clipped below the fold without a working vertical scrollbar.
+* **How Fixed:**
+  1. Added `mt-2` to the Travel Hero Banner card and configured `padding-top: 16px !important;` on `.canvas-scroll-container` to guarantee full visibility of rounded borders, corners, and drop shadow.
+  2. Applied `min-height: 0 !important;` across `.main-viewport-row`, `.canvas-scroll-container`, and `.chat-panel-container`, and enforced `overflow-y: scroll !important;` with Aperol custom scrollbar styling to ensure full, smooth vertical scrolling through all itinerary sections.
+  3. Upgraded lodging selection chips with distinct Quasar props (`unelevated color=primary` vs `outline color=orange`) and styled buttons, and connected the active stay card with a prominent high-resolution image banner, setting badges, rationale, amenities, and selection controls.
+
+
 
 
 
