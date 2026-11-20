@@ -294,6 +294,27 @@ class TravelGeniePlanner:
                     f"Selected {selected_lodging['name']} in {destination} for {nights} night(s). Total: ${budget_summary['grand_total_usd']:.2f}",
                 )
 
+            # Check if user is explicitly confirming the proposed itinerary
+            is_confirmation = any(
+                k in user_message.lower()
+                for k in [
+                    "confirm this itinerary",
+                    "confirm itinerary",
+                    "confirm the itinerary",
+                    "confirm this plan",
+                    "confirm plan",
+                    "confirm the plan",
+                    "confirm this trip",
+                    "confirm trip",
+                    "lock it in",
+                    "book it",
+                    "book this",
+                ]
+            ) or (
+                user_message.strip().lower()
+                in ["confirm", "confirm it", "confirm this", "yes confirm", "please confirm"]
+            )
+
             # 5. Build dynamic day-by-day itinerary
             itinerary = self._build_dynamic_itinerary(
                 destination=destination,
@@ -306,6 +327,36 @@ class TravelGeniePlanner:
                 budget_constrained=bool(budget_max),
                 transit_info=transit_info,
             )
+
+            if is_confirmation:
+                conf_text = (
+                    f"🎉 **Your {destination} Escape is Officially Confirmed & Locked In!**\n\n"
+                    f"• **Featured Stay:** **{selected_lodging['name']}** (${selected_lodging['nightly_rate_usd']:,.0f}/night)\n"
+                    f"• **Destination:** {destination}\n"
+                    f"• **Itemized Total:** **${budget_summary['grand_total_usd']:,.2f}**\n\n"
+                    f"Your full itinerary has been confirmed and stored in your vault. All selected stays, dining, and transit buffers are finalized. "
+                    f"You can now export your complete itinerary and safety pass via WhatsApp or Email on your canvas."
+                )
+                response_payload = {
+                    "response": conf_text,
+                    "itinerary": itinerary,
+                    "budget": budget_summary,
+                    "safety_advisory": safety_report,
+                    "lodging_options": lodging_options,
+                    "dining_picks": dining_and_acts.get("dining", []),
+                    "activities_picks": dining_and_acts.get("activities", []),
+                    "is_confirmed": True,
+                }
+                # Record confirmed trip in memory
+                await self.memory_store.add_memory(
+                    MemoryRecord(
+                        user_id=user_id,
+                        category="confirmed_trip",
+                        fact=f"Confirmed and finalized a {nights}-night vacation to {destination} staying at {selected_lodging['name']}",
+                    )
+                )
+                self.context_buffer.append({"role": "assistant", "content": conf_text})
+                return response_payload
 
             # 6. Render Jinja2 prompt and query LLM
             dates_label = f"{nights} Night(s) / {nights + 1} Days"
@@ -373,6 +424,43 @@ class TravelGeniePlanner:
                     fact="Enjoys romantic weekend getaways focused on wine tastings and scenic nature",
                 )
                 await self.memory_store.add_memory(record)
+
+    async def infer_preference_from_choice(self, user_id: str, choice_type: str, item: dict[str, Any]) -> None:
+        """Loosely infers and persists user travel preferences based on selections made on canvas.
+
+        Args:
+            user_id: User identifier.
+            choice_type: Type of selection ('lodging' or 'dining').
+            item: The selected entity dictionary.
+        """
+        fact = None
+        if choice_type == "lodging":
+            rate = float(item.get("nightly_rate_usd", 0))
+            setting = str(item.get("setting", "")).lower()
+            name = str(item.get("name", "")).lower()
+            if rate >= 500:
+                fact = "Prefers luxury 5-star accommodations ($500+/night)"
+            elif rate <= 250:
+                fact = "Prefers high-value, cost-effective lodging ($250/night or less)"
+            elif "secluded" in setting or "retreat" in setting:
+                fact = "Prefers secluded, tranquil natural lodging over busy town centers"
+            elif "walkable" in setting or "downtown" in setting:
+                fact = "Prefers walkable town center lodging close to bistros and shops"
+            elif "inn" in name or "b&b" in name:
+                fact = "Appreciates intimate bed & breakfast hospitality"
+        elif choice_type == "dining":
+            cuisine = item.get("cuisine")
+            is_budget = item.get("is_budget_gem", False)
+            if cuisine:
+                fact = f"Enjoys {cuisine} cuisine and culinary experiences"
+            elif is_budget:
+                fact = "Appreciates delicious budget-friendly local culinary gems"
+
+        if fact:
+            existing = await self.memory_store.retrieve_relevant(user_id, fact, top_k=1)
+            if not existing:
+                await self.memory_store.add_memory(MemoryRecord(user_id=user_id, category="preference", fact=fact))
+                logger.info(f"Loosely inferred preference for '{user_id}': {fact}")
 
     def _synthesize_consultative_reply(
         self,

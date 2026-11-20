@@ -45,6 +45,7 @@
 | **BUG-025** | Frontend / UI | Missing dedicated dining & activities spotlights | User feedback | Medium | Resolved |
 | **BUG-026** | Frontend / UI | Right canvas horizontal spill & missing lodging carousel buttons | User feedback & screenshot inspection | High | Resolved |
 | **BUG-027** | Frontend / UI | Excess white space with orange rings, unclickable modal, and viewport bottom clip | User screenshot inspection | High | Resolved |
+| **BUG-028** | Frontend / Agent | WhatsApp button styling, missing hero banners, lodging/dining selection, & confirmation workflow | User feedback | High | Resolved |
 
 ---
 
@@ -209,6 +210,22 @@
   2. Reduced carousel height to a compact `h-[270px]`, eliminating excess white space.
   3. Structured stay selection pills above the carousel container in DOM order for immediate, conflict-free switching.
   4. Bound `.nicegui-content` to `calc(100vh - 56px)`, `.main-viewport-row` to `overflow-x: auto`, and `.canvas-scroll-container` to `height: 100%` with both active `overflow-y: auto` and `overflow-x: auto`, ensuring all itinerary sections are fully scrollable and visible inside the viewport.
+
+### BUG-028: WhatsApp Button Contrast, Hero Banners, Interactive Stay/Dining Selection & Confirmation Workflow
+* **The Problem:**
+  1. WhatsApp export button rendered white text on an unstyled/white background due to unsupported `color=emerald` in Quasar.
+  2. Scenic Travel Hero banners were absent on the welcome/empty state and lacked confirmation status on active itineraries.
+  3. Lodging options lacked fluid horizontal scrolling to compare properties side-by-side.
+  4. Users could not select or customize lodging or dining options on the canvas, and itineraries lacked a formal confirmation state triggered conversationally or via button with loose preference inference.
+* **How Found:** User feedback.
+* **Impact:** Reduced visual appeal, inability for travelers to personalize stays and meals, and lack of a definitive confirmation milestone.
+* **How Fixed:**
+  1. Replaced `color=emerald` with official WhatsApp green `#25D366` and bold white text (`bg-[#25D366] text-white`).
+  2. Restored panoramic Travel Hero banners across both empty/welcome state and active itineraries, including glowing confirmation badges.
+  3. Replaced carousel with a smooth horizontal scroll reel of lodging cards (`overflow-x-auto no-wrap`), each featuring "Details & Map" (with links to Google Maps and official site) and "Select This Stay" buttons (default selected).
+  4. Implemented interactive dining selection cards with "Select Restaurant" / "Selected in Itinerary" toggles.
+  5. Implemented conversational confirmation detection ("confirm this itinerary") and canvas "Confirm This Itinerary" triggers, transitioning itineraries to `CONFIRMED & BOOKED` and loosely inferring user preferences in `AsyncVectorMemory`.
+
 
 
 
