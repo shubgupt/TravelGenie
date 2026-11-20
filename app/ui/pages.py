@@ -10,6 +10,7 @@
 """Reactive web interface implementing conversational consultation, modern travel theme, and live trip canvas."""
 
 import asyncio
+import datetime
 import urllib.parse
 from pathlib import Path
 from typing import Any
@@ -70,7 +71,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
     planner = TravelGeniePlanner(memory_store=memory_store)
 
     @ui.page("/")
-    def index_page() -> None:
+    async def index_page() -> None:
         """Main page containing conversational assistant and live itinerary canvas."""
         # Head HTML: Google Fonts (Outfit & Plus Jakarta Sans) + Material Icons ligature protection
         ui.add_head_html("""
@@ -149,6 +150,33 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     border-radius: 4px;
                 }
                 .canvas-scroll-container::-webkit-scrollbar-thumb:hover {
+                    background: #EA580C;
+                }
+                .lodging-scroll-reel {
+                    display: flex !important;
+                    flex-direction: row !important;
+                    flex-wrap: nowrap !important;
+                    overflow-x: auto !important;
+                    overflow-y: hidden !important;
+                    width: 100% !important;
+                    max-width: 100% !important;
+                    box-sizing: border-box !important;
+                    padding-bottom: 10px;
+                    scrollbar-width: thin;
+                    scrollbar-color: #FF5A36 #F1F5F9;
+                }
+                .lodging-scroll-reel::-webkit-scrollbar {
+                    height: 8px;
+                }
+                .lodging-scroll-reel::-webkit-scrollbar-track {
+                    background: #F1F5F9;
+                    border-radius: 4px;
+                }
+                .lodging-scroll-reel::-webkit-scrollbar-thumb {
+                    background: #FF5A36;
+                    border-radius: 4px;
+                }
+                .lodging-scroll-reel::-webkit-scrollbar-thumb:hover {
                     background: #EA580C;
                 }
                 .main-viewport-row::-webkit-scrollbar {
@@ -230,8 +258,9 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
             "margin: 0; padding: 0; height: 100vh; max-height: 100vh; overflow: hidden;"
         )
 
-        # In-memory itinerary history for fast back/forward switching
-        session_history: list[dict[str, Any]] = []
+        # Load persistent trip history from SQLite database
+        stored_trips = await memory_store.get_trip_history(_DEMO_USER_ID)
+        session_history: list[dict[str, Any]] = list(stored_trips)
         canvas_holder: list[ui.column] = []
 
         # Top-level header MUST be a direct child of page content (not nested in ui.row)
@@ -286,23 +315,28 @@ def _render_header(
                     return
                 with (
                     ui.dialog() as dialog,
-                    ui.card().classes("p-5 rounded-2xl bg-white max-w-md w-full border border-stone-200 shadow-2xl"),
+                    ui.card().classes("p-5 rounded-2xl bg-white max-w-lg w-full border border-stone-200 shadow-2xl"),
                 ):
                     with ui.row().classes("items-center justify-between w-full mb-3"):
                         with ui.row().classes("items-center gap-2"):
                             ui.icon("history", size="22px").classes("text-orange-500")
-                            ui.label("Your Trip History").classes("text-base font-bold text-stone-900")
+                            ui.label("Your Trip History Archive").classes("text-base font-bold text-stone-900")
+                            ui.badge(f"{len(session_history)} Saved", color="orange-100").classes(
+                                "text-xs font-bold text-orange-950 px-2 py-0.5 border border-orange-200"
+                            )
                         ui.button(icon="close", on_click=dialog.close).props("flat round dense size=sm")
 
-                    ui.label("Select any previously generated itinerary to restore it onto your canvas:").classes(
-                        "text-xs text-stone-600 mb-3"
-                    )
+                    ui.label(
+                        "All generated itineraries are automatically logged in SQLite. Select any trip below to restore it onto your live canvas:"
+                    ).classes("text-xs text-stone-600 mb-3")
 
-                    with ui.column().classes("w-full gap-2"):
+                    with ui.column().classes("w-full gap-2 max-h-[380px] overflow-y-auto pr-1"):
                         for idx, item in enumerate(session_history):
                             itin_title = item.get("itinerary", {}).get("title", f"Trip #{idx + 1}")
                             dest = item.get("itinerary", {}).get("destination", "Destination")
                             cost = item.get("budget", {}).get("grand_total_usd", 0)
+                            is_conf = item.get("is_confirmed", False)
+                            stay_name = item.get("itinerary", {}).get("lodging_choice", {}).get("name", "Boutique Stay")
 
                             def load_trip(selected_trip: dict[str, Any] = item, title: str = itin_title) -> None:
                                 dialog.close()
@@ -318,9 +352,20 @@ def _render_header(
                                 )
                                 .on("click", load_trip)
                             ):
-                                with ui.column().classes("gap-0.5"):
-                                    ui.label(itin_title).classes("text-xs font-bold text-stone-900")
-                                    ui.label(f"📍 {dest} • Total: ${cost:,.2f}").classes("text-xs text-stone-500")
+                                with ui.column().classes("gap-1"):
+                                    with ui.row().classes("items-center gap-2"):
+                                        ui.label(itin_title).classes("text-xs font-bold text-stone-900")
+                                        if is_conf:
+                                            ui.badge("✓ Confirmed & Booked", color="emerald-600").classes(
+                                                "text-[10px] px-2 py-0.5 font-bold text-white bg-emerald-600 rounded"
+                                            )
+                                        else:
+                                            ui.badge("Proposed Plan", color="orange-600").classes(
+                                                "text-[10px] px-2 py-0.5 font-semibold text-white bg-orange-600 rounded"
+                                            )
+                                    ui.label(f"📍 {dest} • 🏨 {stay_name} • Total: ${cost:,.2f}").classes(
+                                        "text-xs text-stone-500"
+                                    )
                                 ui.icon("chevron_right", size="18px").classes("text-orange-500")
 
             ui.button("Trip History", icon="history", on_click=open_history_dialog).props(
@@ -456,6 +501,7 @@ def _render_chat_panel(
 
                 # Persist to session history for back/forward restoration
                 session_history.append(result)
+                asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
 
                 # Render results directly on the right-hand canvas
                 render_itinerary_canvas(canvas, result, planner)
@@ -615,28 +661,97 @@ def render_itinerary_canvas(
         # 3. Itemized Smart Budget Card
         _render_budget_card(budget)
 
-        # 4. Interactive Horizontal Scroll Reel of Lodging Cards
+        # 4. Interactive Travel Calendar & Dates Bar
+        _render_trip_calendar_bar(container, result, planner)
+
+        # 5. Interactive Horizontal Scroll Reel of Lodging Cards
         _render_lodging_cards(container, result, lodging_options, planner)
 
-        # 5. Curated Dining Spotlight View (Selectable)
+        # 6. Curated Dining Spotlight View (Selectable)
         if dining_picks:
             _render_dining_spotlight(container, result, dining_picks, planner)
 
-        # 6. Curated Activities & Experiences Spotlight View
+        # 7. Curated Activities & Experiences Spotlight View
         if activities_picks:
             _render_activities_spotlight(activities_picks)
 
-        # 7. Transit Logistics & Departure Buffer Card (if available)
+        # 8. Transit Logistics & Departure Buffer Card (if available)
         if transit:
             _render_transit_card(transit)
 
-        # 8. Day-by-Day Schedule Accordion (Fully visible by default, never disappears)
-        _render_days_accordion(itin.get("days", []))
+        # 9. Day-by-Day Schedule Accordion (Fully visible by default, never disappears)
+        _render_days_accordion(itin.get("days", []), result.get("start_date", "2026-10-16"))
 
-        # 9. Action Export Bar
+        # 10. Action Export Bar
         _render_export_actions(result, container, planner)
 
     ui.notify("Trip Canvas reactively updated!", type="positive")
+
+
+def _render_trip_calendar_bar(
+    container: ui.column,
+    result: dict[str, Any],
+    planner: TravelGeniePlanner | None = None,
+) -> None:
+    """Renders an interactive calendar bar displaying month, dates, and days of the week."""
+    itin = result.get("itinerary", {})
+    days = itin.get("days", [])
+    num_days = len(days) if days else 3
+
+    start_date_str = result.get("start_date", "2026-10-16")
+    try:
+        start_dt = datetime.datetime.strptime(start_date_str, "%Y-%m-%d")
+    except Exception:
+        start_dt = datetime.datetime(2026, 10, 16)
+
+    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 p-3.5 mb-4 rounded-xl shadow-sm"):
+        with ui.row().classes("items-center justify-between w-full mb-2.5"):
+            with ui.row().classes("items-center gap-2"):
+                ui.icon("calendar_month", size="20px").classes("text-orange-500")
+                ui.label("Travel Calendar & Days of Week").classes("font-bold text-stone-900 text-sm")
+            ui.badge(f"{num_days} Days • {max(num_days - 1, 1)} Nights", color="orange-100").classes(
+                "text-xs font-bold text-orange-950 px-2 py-0.5 border border-orange-200"
+            )
+
+        with ui.row().classes("w-full gap-2 items-center flex-wrap"):
+            for i in range(num_days):
+                current_dt = start_dt + datetime.timedelta(days=i)
+                day_of_week = current_dt.strftime("%A")
+                month_name = current_dt.strftime("%B")
+                day_num = current_dt.strftime("%d")
+                day_title = days[i].get("title", f"Day {i + 1}") if i < len(days) else f"Day {i + 1}"
+
+                with ui.card().classes(
+                    "flex-1 min-w-[130px] bg-gradient-to-br from-stone-50 to-orange-50/40 border border-stone-200 p-2.5 rounded-xl shadow-xs"
+                ):
+                    with ui.row().classes("items-center justify-between w-full"):
+                        ui.badge(f"Day {i + 1}", color="orange-600").classes(
+                            "text-white font-extrabold text-[10px] px-1.5 py-0.2 rounded"
+                        )
+                        ui.label(day_of_week).classes("text-xs font-bold text-stone-800 uppercase tracking-wider")
+                    ui.label(f"{month_name} {day_num}").classes("text-sm font-extrabold text-stone-900 mt-1")
+                    ui.label(day_title).classes("text-[11px] text-stone-500 truncate mt-0.5")
+
+        with ui.row().classes("items-center justify-between w-full mt-2 pt-2 border-t border-stone-100"):
+            end_dt = start_dt + datetime.timedelta(days=max(num_days - 1, 0))
+            ui.label(f"Trip Dates: {start_dt.strftime('%A, %b %d')} – {end_dt.strftime('%A, %b %d, %Y')}").classes(
+                "text-xs font-semibold text-stone-600"
+            )
+
+            with (
+                ui.button("Select Dates / Calendar", icon="event")
+                .props("flat dense size=xs color=orange")
+                .classes("text-xs font-bold text-orange-600 cursor-pointer")
+            ):
+                with ui.menu().classes("p-2"):
+
+                    def on_date_change(e: Any) -> None:
+                        new_val = str(e.value)
+                        result["start_date"] = new_val
+                        render_itinerary_canvas(container, result, planner)
+                        ui.notify(f"Updated travel start date to {new_val}", type="positive")
+
+                    ui.date(value=start_date_str, on_change=on_date_change).props("color=orange minimal")
 
 
 def _render_lodging_cards(
@@ -663,7 +778,7 @@ def _render_lodging_cards(
         ui.label("← Scroll Horizontally to Compare Stays →").classes("text-xs text-stone-400 font-semibold italic")
 
     # 2. Horizontal Scroll Reel
-    with ui.row().classes("w-full gap-4 overflow-x-auto no-wrap pb-3 pt-1 scroll-smooth canvas-scroll-container"):
+    with ui.row().classes("w-full gap-4 overflow-x-auto no-wrap pb-3 pt-1 scroll-smooth lodging-scroll-reel"):
         for opt in options:
             is_selected = opt.get("name") == current_selected.get("name")
             opt_image = opt.get(
@@ -681,19 +796,19 @@ def _render_lodging_cards(
             )
 
             with ui.card().classes(
-                f"w-[310px] min-w-[310px] max-w-[310px] flex-shrink-0 bg-white {card_border} "
+                f"w-[370px] min-w-[370px] max-w-[370px] flex-shrink-0 bg-white {card_border} "
                 "rounded-2xl p-0 overflow-hidden flex flex-col justify-between transition-all"
             ):
                 with ui.column().classes("w-full gap-0"):
                     # Property Image Banner
-                    with ui.row().classes("w-full h-32 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
+                    with ui.row().classes("w-full h-36 relative p-0 overflow-hidden rounded-none flex-shrink-0"):
                         ui.image(opt_image).classes("w-full h-full object-cover")
                         with ui.column().classes(
                             "absolute inset-0 bg-gradient-to-t from-stone-950/85 via-stone-900/30 to-transparent p-2.5 justify-end"
                         ):
                             with ui.row().classes("items-center justify-between w-full"):
                                 ui.label(opt.get("name", "Boutique Stay")).classes(
-                                    "text-sm font-bold text-white drop-shadow truncate max-w-[190px]"
+                                    "text-sm font-bold text-white drop-shadow truncate max-w-[250px]"
                                 )
                                 ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f}/nt", color="orange-600").classes(
                                     "text-xs font-bold px-2 py-0.5 rounded text-white shadow"
@@ -703,11 +818,11 @@ def _render_lodging_cards(
                     with ui.column().classes("p-3 gap-1.5 w-full bg-white"):
                         with ui.row().classes("items-center justify-between w-full"):
                             ui.label(f"📍 {opt.get('location', '')}").classes(
-                                "text-xs font-semibold text-stone-500 truncate max-w-[170px]"
+                                "text-xs font-semibold text-stone-500 truncate max-w-[220px]"
                             )
                             if is_selected:
                                 ui.badge("✓ Selected Stay", color="emerald-600").classes(
-                                    "text-xs px-2 py-0.5 text-white font-bold"
+                                    "text-xs px-2 py-0.5 text-white font-bold bg-emerald-600"
                                 )
                             else:
                                 setting = opt.get("setting")
@@ -717,7 +832,7 @@ def _render_lodging_cards(
                                     )
 
                         ui.label(f"💡 Why Chosen: {why_picked}").classes(
-                            "text-xs text-stone-700 leading-snug font-medium line-clamp-2"
+                            "text-xs text-stone-700 leading-normal font-medium line-clamp-3"
                         )
 
                         # Amenities
@@ -730,14 +845,14 @@ def _render_lodging_cards(
 
                 # Action Footer: Details & Map, and Select
                 with ui.row().classes(
-                    "w-full items-center justify-between px-3 py-2 bg-stone-50 border-t border-stone-100"
+                    "w-full items-center justify-between px-3 py-2.5 bg-stone-50 border-t border-stone-100"
                 ):
                     ui.button(
                         "Details & Map",
                         icon="place",
                         on_click=lambda o=opt: _open_venue_modal(o),
-                    ).props("flat dense color=orange size=xs").classes(
-                        "text-xs font-bold text-orange-600 hover:text-orange-700 cursor-pointer"
+                    ).props("outline dense size=xs color=orange").classes(
+                        "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-2 py-1 rounded-lg cursor-pointer"
                     )
 
                     def select_stay(chosen: dict[str, Any] = opt) -> None:
@@ -760,16 +875,21 @@ def _render_lodging_cards(
                         # Infer preference loosely in memory
                         if planner:
                             asyncio.create_task(planner.infer_preference_from_choice(_DEMO_USER_ID, "lodging", chosen))
+                            asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
 
                         render_itinerary_canvas(canvas_container, result, planner)
                         ui.notify(f"✓ Selected {chosen.get('name')} as your stay!", type="positive")
 
                     if is_selected:
-                        ui.badge("✓ Selected", color="emerald-600").classes("text-xs font-bold px-2 py-1 text-white")
+                        ui.badge("✓ Selected Stay", color="emerald-600").classes(
+                            "text-xs font-bold px-3 py-1.5 text-white bg-emerald-600 rounded-lg shadow-sm"
+                        )
                     else:
                         ui.button("Select This Stay", icon="check_circle", on_click=select_stay).props(
-                            "outline color=orange size=xs"
-                        ).classes("rounded-lg text-xs font-bold px-2.5 py-1 cursor-pointer hover:bg-orange-50")
+                            "unelevated size=xs"
+                        ).classes(
+                            "bg-orange-500 hover:bg-orange-600 text-white rounded-lg text-xs font-bold px-3 py-1.5 cursor-pointer shadow-sm"
+                        )
 
 
 def _render_dining_spotlight(
@@ -807,6 +927,13 @@ def _render_dining_spotlight(
                 else "border border-stone-200 shadow-sm"
             )
 
+            # Slot index and label if selected
+            slot_label = ""
+            if is_selected:
+                slot_idx = selected_dining_names.index(d_name) + 1
+                meal_name = d.get("meal", "Dinner")
+                slot_label = f"Day {slot_idx} - {meal_name}"
+
             with ui.card().classes(
                 f"w-full bg-white {card_border} p-3.5 rounded-xl flex flex-col justify-between transition-all"
             ):
@@ -815,8 +942,8 @@ def _render_dining_spotlight(
                         with ui.row().classes("items-center gap-2"):
                             ui.label(d_name).classes("text-sm font-bold text-stone-900")
                             if is_selected:
-                                ui.badge("✓ Selected in Itinerary", color="emerald-600").classes(
-                                    "text-xs font-bold px-2 py-0.5 text-white"
+                                ui.badge(f"✓ Selected for {slot_label}", color="emerald-600").classes(
+                                    "text-xs font-bold px-2 py-0.5 text-white bg-emerald-600 rounded-md shadow-xs"
                                 )
                         ui.label(f"🍽️ {d.get('meal', 'Dinner')} • {d.get('cuisine', 'Regional')}").classes(
                             "text-xs text-stone-500"
@@ -827,7 +954,7 @@ def _render_dining_spotlight(
                         )
                         if is_budget:
                             ui.badge("Budget Gem", color="emerald-600").classes(
-                                "text-xs font-bold px-1.5 py-0.5 text-white"
+                                "text-xs font-bold px-1.5 py-0.5 text-white bg-emerald-600"
                             )
 
                 with ui.row().classes("items-center justify-between w-full mt-2 pt-2 border-t border-stone-100"):
@@ -838,8 +965,8 @@ def _render_dining_spotlight(
                         url = f"https://www.google.com/search?q={urllib.parse.quote(d_name + ' dining')}"
                         ui.button(
                             "Search & Menu", icon="launch", on_click=lambda u=url: ui.navigate.to(u, new_tab=True)
-                        ).props("flat dense size=xs color=orange").classes(
-                            "text-xs font-semibold text-orange-600 cursor-pointer"
+                        ).props("outline size=xs color=orange").classes(
+                            "text-xs font-bold text-orange-600 border border-orange-300 hover:bg-orange-50 px-2.5 py-1 rounded-lg cursor-pointer"
                         )
 
                         def toggle_dining(item: dict[str, Any] = d, name: str = d_name) -> None:
@@ -856,17 +983,22 @@ def _render_dining_spotlight(
                                     asyncio.create_task(
                                         planner.infer_preference_from_choice(_DEMO_USER_ID, "dining", item)
                                     )
+                                    asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
                                 ui.notify(f"✓ Added {name} to your itinerary!", type="positive")
                             render_itinerary_canvas(canvas_container, result, planner)
 
                         if is_selected:
-                            ui.button("Selected", icon="check", on_click=toggle_dining).props(
-                                "color=emerald size=xs"
-                            ).classes("text-xs font-bold px-2.5 py-0.5 text-white rounded-lg cursor-pointer")
+                            ui.button(f"Selected ({slot_label})", icon="check_circle", on_click=toggle_dining).props(
+                                "unelevated size=xs"
+                            ).classes(
+                                "bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
+                            )
                         else:
-                            ui.button("Select Restaurant", icon="add", on_click=toggle_dining).props(
-                                "outline color=orange size=xs"
-                            ).classes("text-xs font-semibold px-2 py-0.5 rounded-lg cursor-pointer hover:bg-orange-50")
+                            ui.button("Select Restaurant", icon="add_circle", on_click=toggle_dining).props(
+                                "unelevated size=xs"
+                            ).classes(
+                                "bg-orange-500 hover:bg-orange-600 text-white font-bold text-xs px-3 py-1.5 rounded-lg shadow-sm cursor-pointer"
+                            )
 
 
 def _render_activities_spotlight(activities_picks: list[dict[str, Any]]) -> None:
@@ -1084,19 +1216,27 @@ def _render_transit_card(transit: dict[str, Any]) -> None:
         ui.label(detail_text).classes("text-xs text-stone-700 leading-relaxed")
 
 
-def _render_days_accordion(days: list[dict[str, Any]]) -> None:
+def _render_days_accordion(days: list[dict[str, Any]], start_date_str: str = "2026-10-16") -> None:
     """Helper to render day-by-day schedule with timeline styling (Open by default, never disappears)."""
+    try:
+        start_dt = datetime.datetime.strptime(start_date_str, "%Y-%m-%d")
+    except Exception:
+        start_dt = datetime.datetime(2026, 10, 16)
+
     with ui.row().classes("items-center justify-between w-full mb-2 mt-2"):
         with ui.row().classes("items-center gap-2"):
             ui.icon("calendar_today", size="20px").classes("text-orange-500")
             ui.label("Tailored Daily Itinerary Timeline").classes("text-sm font-bold text-stone-800")
         ui.label("All days displayed below").classes("text-xs text-stone-400 font-medium")
 
-    for day in days:
-        day_num = day.get("day", 1)
+    for idx, day in enumerate(days):
+        day_num = day.get("day", idx + 1)
+        day_dt = start_dt + datetime.timedelta(days=idx)
+        date_formatted = day_dt.strftime("%A, %b %d")
+
         # Value=True keeps all days visible and open by default so information never disappears
         with ui.expansion(
-            f"Day {day_num}: {day.get('title', '')}",
+            f"Day {day_num} • {date_formatted}: {day.get('title', '')}",
             icon="event_note",
             value=True,
         ).classes(
@@ -1128,6 +1268,7 @@ def _render_export_actions(
                             _DEMO_USER_ID, "lodging", result.get("itinerary", {}).get("lodging_choice", {})
                         )
                     )
+                    asyncio.create_task(planner.memory_store.save_trip(_DEMO_USER_ID, result))
                 render_itinerary_canvas(container, result, planner)
                 ui.notify("🎉 Itinerary officially confirmed & finalized!", type="positive")
 

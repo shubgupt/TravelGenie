@@ -116,6 +116,7 @@ class TravelGeniePlanner:
         prefer_bnb: bool = False,
         prefer_secluded: bool = False,
         prefer_walkable: bool = False,
+        prefer_cheaper: bool = False,
     ) -> tuple[dict[str, Any], dict[str, float]]:
         """Selects accommodation and calculates itemized expenses matching constraints.
 
@@ -126,6 +127,7 @@ class TravelGeniePlanner:
             prefer_bnb: Whether user specifically requested B&B or intimate inn.
             prefer_secluded: Whether user requested secluded / nature setting.
             prefer_walkable: Whether user requested central / downtown walkable setting.
+            prefer_cheaper: Whether user requested the least expensive / budget stay option.
 
         Returns:
             Tuple of (selected_lodging_dict, calculated_budget_summary_dict).
@@ -134,6 +136,9 @@ class TravelGeniePlanner:
         valid_options = [h for h in lodging_options if not h.get("renovation_advisory")]
         if not valid_options:
             valid_options = lodging_options
+
+        if prefer_cheaper:
+            valid_options = sorted(valid_options, key=lambda x: x.get("nightly_rate_usd", 9999))
 
         # Case A: Budget constrained (e.g. Under $1,000 for weekend or under $600 for 1 night)
         if budget_max:
@@ -156,6 +161,8 @@ class TravelGeniePlanner:
                 for h in valid_options
                 if "secluded" in h.get("setting", "").lower() or "secluded" in h.get("vibe", "").lower()
             ]
+            if prefer_cheaper:
+                secluded_picks = sorted(secluded_picks, key=lambda x: x.get("nightly_rate_usd", 9999))
             if secluded_picks:
                 selected = secluded_picks[0]
                 lodging_cost = selected["nightly_rate_usd"] * nights
@@ -168,6 +175,8 @@ class TravelGeniePlanner:
         # Case C: Specific B&B preference requested
         if prefer_bnb:
             bnbs = [h for h in valid_options if h.get("lodging_type") == "bnb" or "b&b" in h.get("vibe", "").lower()]
+            if prefer_cheaper:
+                bnbs = sorted(bnbs, key=lambda x: x.get("nightly_rate_usd", 9999))
             if bnbs:
                 selected = bnbs[0]
                 lodging_cost = selected["nightly_rate_usd"] * nights
@@ -184,6 +193,8 @@ class TravelGeniePlanner:
                 for h in valid_options
                 if "walkable" in h.get("setting", "").lower() or "walking" in h.get("distance_to_dining", "").lower()
             ]
+            if prefer_cheaper:
+                walkable_picks = sorted(walkable_picks, key=lambda x: x.get("nightly_rate_usd", 9999))
             if walkable_picks:
                 selected = walkable_picks[0]
                 lodging_cost = selected["nightly_rate_usd"] * nights
@@ -193,7 +204,7 @@ class TravelGeniePlanner:
                 summary = calculate_trip_total(lodging_cost, dining_cost, act_cost, transport)
                 return selected, summary
 
-        # Case E: Standard luxury romantic weekend
+        # Case E: Standard romantic escape
         selected = valid_options[0]
         lodging_cost = selected["nightly_rate_usd"] * nights
         dining_cost = 215.0 * nights
@@ -274,6 +285,19 @@ class TravelGeniePlanner:
                 f"secluded={prefer_secluded}, walkable={prefer_walkable}, mode={transit_mode}, safety={is_safety_query}"
             )
 
+            prefer_cheaper = any(
+                k in user_message.lower()
+                for k in [
+                    "less expensive",
+                    "cheaper",
+                    "cheapest",
+                    "lower price",
+                    "inexpensive",
+                    "budget friendly",
+                    "economical",
+                ]
+            )
+
             # 4. Tool orchestration
             with trace_span("tools.execution", attributes={"input.value": destination}, span_kind="TOOL") as tool_span:
                 seasonality = check_seasonality(destination)
@@ -286,6 +310,7 @@ class TravelGeniePlanner:
                     prefer_bnb=prefer_bnb,
                     prefer_secluded=prefer_secluded,
                     prefer_walkable=prefer_walkable,
+                    prefer_cheaper=prefer_cheaper,
                 )
                 safety_report = check_travel_safety_and_storm_advisory(destination) if is_safety_query else None
                 transit_info = calculate_transit_logistics(destination, mode=transit_mode)
@@ -315,6 +340,22 @@ class TravelGeniePlanner:
                 in ["confirm", "confirm it", "confirm this", "yes confirm", "please confirm"]
             )
 
+            # Check if user is asking whether trip history is logged
+            is_history_query = any(
+                k in user_message.lower()
+                for k in [
+                    "trip history",
+                    "history logged",
+                    "is history logged",
+                    "saved trips",
+                    "log trips",
+                    "are trips saved",
+                    "is trip history logged",
+                    "view past trips",
+                    "previous trips",
+                ]
+            )
+
             # 5. Build dynamic day-by-day itinerary
             itinerary = self._build_dynamic_itinerary(
                 destination=destination,
@@ -327,6 +368,39 @@ class TravelGeniePlanner:
                 budget_constrained=bool(budget_max),
                 transit_info=transit_info,
             )
+
+            if is_history_query:
+                saved_trips = await self.memory_store.get_trip_history(user_id)
+                count = len(saved_trips)
+                trips_summary = ""
+                if count > 0:
+                    trips_summary = "\n".join(
+                        [
+                            f"• **{t.get('itinerary', {}).get('title', 'Escape')}** ({t.get('itinerary', {}).get('destination', 'California')}) — "
+                            f"${t.get('budget', {}).get('grand_total_usd', 0):,.2f} [{'✓ Confirmed & Booked' if t.get('is_confirmed') else 'Proposed Plan'}]"
+                            for t in saved_trips[:5]
+                        ]
+                    )
+                else:
+                    trips_summary = "• Current active consultation is being automatically logged right now."
+
+                history_text = (
+                    "**Yes, your trip history is automatically and permanently logged in SQLite!**\n\n"
+                    "Every vacation plan we design is recorded in our persistent trip archive and retained across your sessions.\n\n"
+                    f"📂 **Logged Itineraries in Your Vault ({count}):**\n{trips_summary}\n\n"
+                    "💡 **How to access:** Click the **Trip History** button in the top navigation bar at any time to review, "
+                    "compare, or restore any previous itinerary directly onto your live canvas!"
+                )
+                return {
+                    "response": history_text,
+                    "itinerary": itinerary,
+                    "budget": budget_summary,
+                    "safety_advisory": safety_report,
+                    "lodging_options": lodging_options,
+                    "dining_picks": dining_and_acts.get("dining", []),
+                    "activities_picks": dining_and_acts.get("activities", []),
+                    "is_confirmed": False,
+                }
 
             if is_confirmation:
                 conf_text = (

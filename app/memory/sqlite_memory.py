@@ -9,6 +9,9 @@
 
 """Asynchronous SQLite vector memory repository using local ONNX FastEmbed embeddings."""
 
+import json
+from typing import Any
+
 import aiosqlite
 import numpy as np
 from fastembed import TextEmbedding
@@ -32,7 +35,7 @@ class AsyncVectorMemory:
         self._embedder = TextEmbedding(model_name=settings.embedding_model)
 
     async def initialize(self) -> None:
-        """Creates the relational memory table schema if not already present."""
+        """Creates the relational memory and trip history table schemas if not already present."""
         async with aiosqlite.connect(self.db_path) as db:
             await db.execute(
                 """
@@ -47,8 +50,23 @@ class AsyncVectorMemory:
                 """
             )
             await db.execute("CREATE INDEX IF NOT EXISTS idx_mem_user ON user_memories(user_id);")
+
+            await db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS user_trips (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    user_id TEXT NOT NULL,
+                    destination TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    payload_json TEXT NOT NULL,
+                    is_confirmed INTEGER DEFAULT 0,
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                );
+                """
+            )
+            await db.execute("CREATE INDEX IF NOT EXISTS idx_trip_user ON user_trips(user_id);")
             await db.commit()
-        logger.info(f"Initialized async SQLite memory at: {self.db_path}")
+        logger.info(f"Initialized async SQLite memory & trip store at: {self.db_path}")
 
     def _embed_text(self, text: str) -> np.ndarray:
         """Embeds text into a float32 numpy vector using FastEmbed.
@@ -87,6 +105,67 @@ class AsyncVectorMemory:
 
         logger.debug(f"Saved memory [{inserted_id}] for user '{record.user_id}': {record.fact}")
         return inserted_id
+
+    async def save_trip(self, user_id: str, trip_payload: dict[str, Any]) -> int:
+        """Persists a full trip itinerary payload into SQLite.
+
+        Args:
+            user_id: User identifier.
+            trip_payload: Complete dictionary containing itinerary, budget, lodging, dining, etc.
+
+        Returns:
+            The inserted database record ID.
+        """
+        destination = trip_payload.get("itinerary", {}).get("destination", "Unknown Destination")
+        title = trip_payload.get("itinerary", {}).get("title", f"Trip to {destination}")
+        is_confirmed = 1 if trip_payload.get("is_confirmed", False) else 0
+        payload_json = json.dumps(trip_payload)
+
+        async with aiosqlite.connect(self.db_path) as db:
+            cursor = await db.execute(
+                """
+                INSERT INTO user_trips (user_id, destination, title, payload_json, is_confirmed)
+                VALUES (?, ?, ?, ?, ?);
+                """,
+                (user_id, destination, title, payload_json, is_confirmed),
+            )
+            await db.commit()
+            inserted_id = cursor.lastrowid or 0
+
+        logger.info(f"Persisted trip [{inserted_id}] '{title}' for user '{user_id}'")
+        return inserted_id
+
+    async def get_trip_history(self, user_id: str) -> list[dict[str, Any]]:
+        """Retrieves all logged trip itineraries for a user ordered by recency.
+
+        Args:
+            user_id: Unique user identifier.
+
+        Returns:
+            List of parsed trip payload dictionaries with database metadata.
+        """
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                """
+                SELECT id, destination, title, payload_json, is_confirmed, created_at
+                FROM user_trips
+                WHERE user_id = ?
+                ORDER BY id DESC;
+                """,
+                (user_id,),
+            ) as cursor:
+                rows = await cursor.fetchall()
+                history: list[dict[str, Any]] = []
+                for row in rows:
+                    try:
+                        trip_data = json.loads(row[3])
+                        trip_data["_db_id"] = row[0]
+                        trip_data["_created_at"] = row[5]
+                        trip_data["is_confirmed"] = bool(row[4])
+                        history.append(trip_data)
+                    except Exception as exc:
+                        logger.warning(f"Failed deserializing trip #{row[0]}: {exc}")
+                return history
 
     async def retrieve_relevant(self, user_id: str, query: str, top_k: int = 3) -> list[tuple[float, str]]:
         """Finds top-k most relevant user memories via cosine similarity.

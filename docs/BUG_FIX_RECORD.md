@@ -46,6 +46,7 @@
 | **BUG-026** | Frontend / UI | Right canvas horizontal spill & missing lodging carousel buttons | User feedback & screenshot inspection | High | Resolved |
 | **BUG-027** | Frontend / UI | Excess white space with orange rings, unclickable modal, and viewport bottom clip | User screenshot inspection | High | Resolved |
 | **BUG-028** | Frontend / Agent | WhatsApp button styling, missing hero banners, lodging/dining selection, & confirmation workflow | User feedback | High | Resolved |
+| **BUG-029** | Frontend / DB | Lodging card reel height squashed, white restaurant buttons, missing calendar bar & SQLite trip logging | User feedback & screenshot inspection | High | Resolved |
 
 ---
 
@@ -225,6 +226,20 @@
   3. Replaced carousel with a smooth horizontal scroll reel of lodging cards (`overflow-x-auto no-wrap`), each featuring "Details & Map" (with links to Google Maps and official site) and "Select This Stay" buttons (default selected).
   4. Implemented interactive dining selection cards with "Select Restaurant" / "Selected in Itinerary" toggles.
   5. Implemented conversational confirmation detection ("confirm this itinerary") and canvas "Confirm This Itinerary" triggers, transitioning itineraries to `CONFIRMED & BOOKED` and loosely inferring user preferences in `AsyncVectorMemory`.
+
+### BUG-029: Lodging Reel Squashed by CSS Collision, White-on-White Dining Buttons, Calendar Bar & Persistent Trip Logging
+* **The Problem:**
+  1. The lodging options reel was squashed into a 20px sliver because `.canvas-scroll-container` class (with `flex-direction: column !important` and `height: 100%`) was accidentally applied to the horizontal lodging row, while cards (`w-[310px]`) were too narrow and truncated hotel names.
+  2. Selected dining buttons were rendered with `color=emerald`, which Quasar did not support, causing white text on a white/transparent background with missing slot assignment labels (`Day 1 - Dinner`).
+  3. Lack of an interactive calendar widget displaying month, dates, and days of the week.
+  4. Trip history was only stored in ephemeral session memory and not persisted into SQLite across app reloads, nor was there a conversational response to history inquiries.
+* **How Found:** User feedback and screenshot analysis.
+* **Impact:** Lodging cards were completely invisible/cut off; travelers could not see which dining was selected or for which meal; users could not see day-of-week context or restore previous trips after refreshing.
+* **How Fixed:**
+  1. Replaced `.canvas-scroll-container` on the lodging reel with dedicated `.lodging-scroll-reel` (`flex-direction: row !important; overflow-x: auto`), widened cards to `w-[370px]`, enlarged titles to `max-w-[250px]`, and added solid orange/emerald action buttons.
+  2. Updated dining cards to explicitly display `✓ Selected for Day X - Meal` on green badges, solid `bg-emerald-600` buttons labeled `Selected (Day X - Meal)`, solid orange buttons labeled `Select Restaurant`, and outlined `Search & Menu` buttons.
+  3. Built `_render_trip_calendar_bar` displaying Day of the Week, Month, and Date pills for every vacation day, complete with an interactive Quasar `ui.date` calendar dropdown and integrated day-of-week headers in the itinerary timeline.
+  4. Created `user_trips` table in `AsyncVectorMemory` with `save_trip` and `get_trip_history`, integrated persistent loading on UI initialization and canvas actions, and added conversational inquiry handling in `consult()`.
 
 
 
