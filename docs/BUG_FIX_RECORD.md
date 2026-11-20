@@ -184,6 +184,13 @@
 * **Impact:** Application crashed with HTTP 500 error on page load.
 * **How Fixed:** Moved `_render_header()` out of `ui.row()` to be a direct child of `index_page()`, passing container references via a mutable list holder.
 
+### BUG-025: Missing Dedicated Dining and Activities Spotlight Views on Trip Canvas
+* **The Problem:** The right-hand dynamic canvas displayed lodging and daily schedules but lacked dedicated spotlight cards for curated dining recommendations and activities/excursions.
+* **How Found:** User reported: "The right pane is still not ok. The Dining and activities views are not presented."
+* **Impact:** Travelers could not see why specific restaurants were recommended or view itemized pricing/cuisine for meals and excursions.
+* **How Fixed:** Implemented `_render_dining_spotlight()` and `_render_activities_spotlight()`, showcasing cuisine, meal type, price tier, budget gem badges, and menu links.
+
+
 
 
 

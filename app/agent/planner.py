@@ -348,6 +348,9 @@ class TravelGeniePlanner:
                 "budget": budget_summary,
                 "recalled_memories": memory_facts,
                 "safety_advisory": safety_report,
+                "lodging_options": lodging_options[:5],
+                "dining_picks": dining_and_acts.get("dining", []),
+                "activities_picks": dining_and_acts.get("activities", []),
             }
 
             self.context_buffer.append({"role": "assistant", "content": str(final_reply)})
@@ -399,7 +402,7 @@ class TravelGeniePlanner:
 
         rec_date = seasonality.get("recommendation", "Spring or Fall")
         grand_total = budget.get("grand_total_usd", 2100.0)
-        memory_note = f"\n\n✨ *Tailored to your preference for {memories[0]}*" if memories else ""
+        memory_note = f"✨ *Tailored to your preference for {memories[0]}*\n\n" if memories else ""
         hotel_name = lodging.get("name", "Boutique Lodging")
         hotel_rate = lodging.get("nightly_rate_usd", 350.0)
 
@@ -407,12 +410,16 @@ class TravelGeniePlanner:
         advisory_note = f"\n\n> ⚠️ **Property Notice:** {renovation_warning}" if renovation_warning else ""
 
         return (
-            f"**Curated {nights}-Night Romantic {destination} Escape**{constraint_note}{memory_note}\n\n"
-            f"• **Prime Dates:** {rec_date}\n"
-            f"• **Featured Lodging:** **{hotel_name}** (${hotel_rate:,.0f}/night) — {lodging.get('vibe', 'romantic ambiance')}\n"
-            f"• **Estimated Total for Two:** **${grand_total:,.2f}** (covering lodging, dining, activities, and transport)\n"
+            f"**Curated {nights}-Night Romantic {destination} Escape**{constraint_note}\n\n"
+            f"{memory_note}"
+            f"**📅 Prime Travel Window**\n"
+            f"{rec_date}\n\n"
+            f"**🏡 Recommended Stay**\n"
+            f"**{hotel_name}** (${hotel_rate:,.0f}/night) — {lodging.get('vibe', 'romantic ambiance')}\n\n"
+            f"**💰 Estimated Total for Two**\n"
+            f"**${grand_total:,.2f}** (covering lodging, dining, activities, and transport)\n\n"
             f"{advisory_note}\n\n"
-            f"Your detailed schedule, balanced dining, and departure logistics are rendered on your canvas."
+            f"Explore your interactive lodging carousel, curated dining, activities, and daily schedule on the right canvas."
         )
 
     def _build_dynamic_itinerary(

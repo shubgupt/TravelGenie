@@ -9,6 +9,7 @@
 
 """Reactive web interface implementing conversational consultation, modern travel theme, and live trip canvas."""
 
+import urllib.parse
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from nicegui import app as nicegui_app
 from nicegui import ui
 
 from app.agent.planner import TravelGeniePlanner
+from app.agent.tools import calculate_trip_total
 from app.core.logger import logger
 from app.memory.sqlite_memory import AsyncVectorMemory
 
@@ -86,21 +88,21 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
                     text-rendering: optimizeLegibility;
                 }
                 .chat-markdown {
-                    font-size: 0.875rem;
-                    line-height: 1.55;
+                    font-size: 0.9rem;
+                    line-height: 1.6;
                 }
-                .chat-markdown p { margin-bottom: 0.45rem; }
+                .chat-markdown p { margin-bottom: 0.5rem; }
                 .chat-markdown p:last-child { margin-bottom: 0; }
-                .chat-markdown ul { margin-left: 1.25rem; list-style-type: disc; margin-bottom: 0.45rem; }
+                .chat-markdown ul { margin-left: 1.25rem; list-style-type: disc; margin-bottom: 0.5rem; }
                 .chat-markdown li { margin-bottom: 0.2rem; }
                 .chat-markdown strong { color: #1C1917; font-weight: 700; }
                 .chat-markdown blockquote {
                     border-left: 3px solid #FF5A36;
-                    padding: 6px 10px;
+                    padding: 6px 12px;
                     color: #9A3412;
                     background: #FFF7ED;
                     border-radius: 6px;
-                    margin: 6px 0;
+                    margin: 8px 0;
                 }
             </style>
         """)
@@ -139,7 +141,7 @@ def init_ui(memory_store: AsyncVectorMemory) -> None:
             # Right Pane: Interactive Trip Canvas (Generous padding, clean vertical scroll)
             canvas_col = ui.column().classes(
                 "w-1/2 h-full bg-stone-50/95 backdrop-blur-md rounded-2xl shadow-xl p-5 border border-stone-200 "
-                "overflow-y-auto overflow-x-hidden max-w-[50%] flex flex-col pb-24"
+                "overflow-y-auto overflow-x-hidden max-w-[50%] flex flex-col pb-28"
             )
             canvas_holder.append(canvas_col)
 
@@ -409,7 +411,7 @@ def _render_empty_canvas(container: ui.column) -> None:
             ui.label("Your Dynamic Vacation Canvas").classes("text-xl font-extrabold text-stone-800")
             ui.label(
                 "Tell TravelGenie where you would like to explore or click a quick suggestion.\n"
-                "Your tailored itinerary, lodging spotlight, smart budget balance, and real-time travel advisories "
+                "Your tailored itinerary, lodging slideshow, dining picks, activities, and real-time travel advisories "
                 "will render here in real time."
             ).classes("text-sm text-stone-500 max-w-sm leading-relaxed")
 
@@ -423,9 +425,11 @@ def render_itinerary_canvas(container: ui.column, result: dict[str, Any]) -> Non
     """
     itin = result.get("itinerary", {})
     budget = result.get("budget", {})
-    lodging = itin.get("lodging_choice", {})
     safety = result.get("safety_advisory")
     transit = itin.get("transit_logistics")
+    lodging_options = result.get("lodging_options", [])
+    dining_picks = result.get("dining_picks", [])
+    activities_picks = result.get("activities_picks", [])
 
     destination_name = itin.get("destination", "Napa Valley")
     dest_key = destination_name.lower().strip()
@@ -460,20 +464,208 @@ def render_itinerary_canvas(container: ui.column, result: dict[str, Any]) -> Non
         # 3. Itemized Smart Budget Card
         _render_budget_card(budget)
 
-        # 4. Lodging Spotlight Card with Renovation / Seclusion metadata & Venue Detail Trigger
-        _render_lodging_card(lodging)
+        # 4. Interactive Lodging Carousel / Slideshow (up to 5 options, handpicked, selectable)
+        _render_lodging_carousel(container, result, lodging_options)
 
-        # 5. Transit Logistics & Departure Buffer Card (if available)
+        # 5. Curated Dining Spotlight View
+        if dining_picks:
+            _render_dining_spotlight(dining_picks)
+
+        # 6. Curated Activities & Experiences Spotlight View
+        if activities_picks:
+            _render_activities_spotlight(activities_picks)
+
+        # 7. Transit Logistics & Departure Buffer Card (if available)
         if transit:
             _render_transit_card(transit)
 
-        # 6. Day-by-Day Schedule Accordion (Fully visible by default, never disappears)
+        # 8. Day-by-Day Schedule Accordion (Fully visible by default, never disappears)
         _render_days_accordion(itin.get("days", []))
 
-        # 7. Action Export Bar
+        # 9. Action Export Bar
         _render_export_actions()
 
     ui.notify("Trip Canvas reactively updated!", type="positive")
+
+
+def _render_lodging_carousel(
+    canvas_container: ui.column,
+    result: dict[str, Any],
+    options: list[dict[str, Any]],
+) -> None:
+    """Renders interactive lodging slideshow with handpicked reasoning and confirmation trigger."""
+    current_selected = result.get("itinerary", {}).get("lodging_choice", {})
+    if not options:
+        options = [current_selected] if current_selected else []
+
+    with ui.row().classes("items-center justify-between w-full mb-2"):
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("hotel", size="22px").classes("text-orange-500")
+            ui.label("Handpicked Lodging Options (Slideshow)").classes("font-bold text-stone-900 text-sm")
+        ui.label(f"{len(options)} Curated Stays").classes("text-xs text-stone-400 font-semibold")
+
+    # Interactive Slide-over Carousel Container
+    carousel = ui.carousel(animated=True, arrows=True, navigation=True).classes(
+        "w-full h-80 rounded-2xl bg-white border border-stone-200 shadow-sm mb-4"
+    )
+
+    with carousel:
+        for opt in options:
+            is_confirmed = opt.get("name") == current_selected.get("name")
+            opt_image = opt.get(
+                "image_url",
+                "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80",
+            )
+            why_picked = opt.get(
+                "why_picked",
+                f"Handpicked for its authentic ambiance and proximity in {opt.get('location', 'the region')}.",
+            )
+
+            with ui.carousel_slide().classes("p-0 flex flex-col h-full overflow-hidden"):
+                with ui.row().classes("w-full h-32 relative p-0 overflow-hidden rounded-none"):
+                    ui.image(opt_image).classes("w-full h-full object-cover")
+                    with ui.column().classes(
+                        "absolute inset-0 bg-gradient-to-t from-stone-950/80 to-transparent p-3 justify-end"
+                    ):
+                        with ui.row().classes("items-center justify-between w-full"):
+                            ui.label(opt.get("name", "Boutique Hotel")).classes(
+                                "text-base font-bold text-white drop-shadow"
+                            )
+                            ui.badge(f"${opt.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
+                                "text-xs font-bold px-2 py-0.5 rounded text-white"
+                            )
+
+                with ui.column().classes("p-3.5 gap-2 w-full flex-grow justify-between bg-white"):
+                    with ui.column().classes("gap-1"):
+                        with ui.row().classes("items-center gap-1.5"):
+                            ui.label(f"📍 {opt.get('location', '')}").classes("text-xs font-semibold text-stone-500")
+                            setting = opt.get("setting")
+                            if setting:
+                                ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
+                                    "text-xs px-2 py-0.5 text-orange-900 font-semibold"
+                                )
+                            if is_confirmed:
+                                ui.badge("✓ Current Choice", color="emerald-600").classes(
+                                    "text-xs px-2 py-0.5 text-white font-bold"
+                                )
+
+                        ui.label(f"💡 Why Chosen: {why_picked}").classes(
+                            "text-xs text-stone-700 leading-snug font-medium"
+                        )
+
+                        # Amenity chips
+                        amenities = opt.get("amenities", ["Pool & Spa", "Free Breakfast", "WiFi", "Parking"])
+                        with ui.row().classes("gap-1.5 mt-1 flex-wrap"):
+                            for amen in amenities[:4]:
+                                ui.badge(amen, color="stone-100").classes(
+                                    "text-xs text-stone-600 font-medium px-2 py-0.5"
+                                )
+
+                    # Slide Actions: Confirm Selection & View Details
+                    with ui.row().classes("w-full items-center justify-between pt-2 border-t border-stone-100"):
+                        ui.button(
+                            "Property Details & Map",
+                            icon="place",
+                            on_click=lambda o=opt: _open_venue_modal(o),
+                        ).props("flat dense color=orange size=sm").classes("text-xs font-bold text-orange-600")
+
+                        def confirm_lodging(chosen: dict[str, Any] = opt) -> None:
+                            # Update selected lodging in itinerary
+                            nights = len(result.get("itinerary", {}).get("days", [])) - 1
+                            nights = max(nights, 1)
+                            result["itinerary"]["lodging_choice"] = chosen
+
+                            # Recalculate trip total
+                            old_b = result.get("budget", {})
+                            new_lodging_cost = chosen.get("nightly_rate_usd", 350.0) * nights
+                            new_budget = calculate_trip_total(
+                                lodging_cost=new_lodging_cost,
+                                dining_cost=old_b.get("dining_total_usd", 400.0),
+                                activities_cost=old_b.get("activities_total_usd", 200.0),
+                                misc_transport_cost=old_b.get("transport_total_usd", 100.0),
+                            )
+                            result["budget"] = new_budget
+                            result["itinerary"]["total_budget_usd"] = new_budget["grand_total_usd"]
+
+                            # Re-render canvas with new choice and budget
+                            render_itinerary_canvas(canvas_container, result)
+                            ui.notify(f"✓ Confirmed {chosen.get('name')} as your stay!", type="positive")
+
+                        if not is_confirmed:
+                            ui.button(
+                                "Confirm This Stay",
+                                icon="check_circle",
+                                on_click=confirm_lodging,
+                            ).props("color=primary size=sm").classes("rounded-lg text-xs font-bold px-3 py-1")
+
+
+def _render_dining_spotlight(dining_picks: list[dict[str, Any]]) -> None:
+    """Renders dedicated cards showcasing curated dining and culinary gems."""
+    with ui.row().classes("items-center justify-between w-full mb-2 mt-2"):
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("restaurant", size="20px").classes("text-orange-500")
+            ui.label("Curated Culinary & Dining Picks").classes("font-bold text-stone-900 text-sm")
+        ui.label(f"{len(dining_picks)} Recommendations").classes("text-xs text-stone-400 font-semibold")
+
+    with ui.row().classes("w-full gap-2.5 mb-4 flex-wrap"):
+        for d in dining_picks:
+            is_budget = d.get("is_budget_gem", False)
+            price_tag = d.get("price_rating", "$$")
+            badge_color = "emerald-100" if is_budget else "orange-100"
+            badge_text_color = "text-emerald-900" if is_budget else "text-orange-950"
+
+            with ui.card().classes(
+                "w-full bg-white border border-stone-200 p-3.5 rounded-xl shadow-sm flex flex-col justify-between"
+            ):
+                with ui.row().classes("items-start justify-between w-full mb-1"):
+                    with ui.column().classes("gap-0"):
+                        ui.label(d.get("name", "Bistro")).classes("text-sm font-bold text-stone-900")
+                        ui.label(f"🍽️ {d.get('meal', 'Dinner')} • {d.get('cuisine', 'Regional')}").classes(
+                            "text-xs text-stone-500"
+                        )
+                    with ui.row().classes("items-center gap-1.5"):
+                        ui.badge(price_tag, color=badge_color).classes(
+                            f"text-xs font-bold px-2 py-0.5 {badge_text_color}"
+                        )
+                        if is_budget:
+                            ui.badge("Budget Gem", color="emerald-600").classes(
+                                "text-xs font-bold px-1.5 py-0.5 text-white"
+                            )
+
+                with ui.row().classes("items-center justify-between w-full mt-2 pt-2 border-t border-stone-100"):
+                    ui.label(f"Est. ${d.get('estimated_cost_for_two_usd', 80):,.0f} for 2").classes(
+                        "text-xs font-semibold text-stone-700"
+                    )
+                    url = (
+                        f"https://www.google.com/search?q={urllib.parse.quote(d.get('name', 'Restaurant') + ' dining')}"
+                    )
+                    ui.button(
+                        "Search & Menu", icon="launch", on_click=lambda u=url: ui.navigate.to(u, new_tab=True)
+                    ).props("flat dense size=xs color=orange").classes("text-xs font-semibold text-orange-600")
+
+
+def _render_activities_spotlight(activities_picks: list[dict[str, Any]]) -> None:
+    """Renders dedicated cards showcasing curated experiences and entertainment."""
+    with ui.row().classes("items-center justify-between w-full mb-2"):
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("attractions", size="20px").classes("text-orange-500")
+            ui.label("Curated Experiences & Excursions").classes("font-bold text-stone-900 text-sm")
+        ui.label(f"{len(activities_picks)} Experiences").classes("text-xs text-stone-400 font-semibold")
+
+    with ui.column().classes("w-full gap-2 mb-4"):
+        for act in activities_picks:
+            cost = act.get("cost_for_two_usd", 0)
+            cost_label = "Free Excursion" if cost == 0 else f"${cost:,.0f} for 2"
+            cost_color = "emerald-600" if cost == 0 else "orange-600"
+
+            with ui.card().classes("w-full bg-white border border-stone-200 p-3.5 rounded-xl shadow-sm"):
+                with ui.row().classes("items-center justify-between w-full mb-1"):
+                    with ui.row().classes("items-center gap-2"):
+                        ui.icon("local_activity", size="18px").classes("text-orange-500")
+                        ui.label(act.get("title", "Experience")).classes("text-xs font-bold text-stone-900")
+                    ui.badge(cost_label, color=cost_color).classes("text-xs font-bold px-2 py-0.5 text-white")
+
+                ui.label(act.get("details", "")).classes("text-xs text-stone-600 leading-relaxed pl-6")
 
 
 def _render_safety_card(safety: dict[str, Any]) -> None:
@@ -548,50 +740,8 @@ def _render_budget_card(budget: dict[str, float]) -> None:
             )
 
 
-def _render_lodging_card(lodging: dict[str, Any]) -> None:
-    """Helper to render selected accommodation spotlight card with venue detail button."""
-    with ui.card().classes("w-full max-w-full bg-white border border-stone-200 p-4 mb-4 rounded-xl shadow-sm"):
-        with ui.row().classes("items-center justify-between w-full"):
-            with ui.row().classes("items-center gap-2"):
-                ui.icon("hotel", size="22px").classes("text-orange-500")
-                ui.label(lodging.get("name", "Recommended Hotel")).classes("font-bold text-stone-900 text-sm")
-            ui.badge(f"${lodging.get('nightly_rate_usd', 350):,.0f} / night", color="orange-600").classes(
-                "text-xs font-bold px-2 py-0.5 rounded text-white"
-            )
-
-        with ui.row().classes("items-center gap-2 mt-1"):
-            ui.label(f"📍 {lodging.get('location', '')}").classes("text-xs font-semibold text-stone-500")
-            setting_raw = lodging.get("setting")
-            if setting_raw:
-                ui.badge(str(setting_raw).replace("_", " ").title(), color="stone-200 text-stone-800").classes(
-                    "text-xs px-2 py-0.5"
-                )
-
-        ui.label(lodging.get("vibe", "")).classes("text-sm text-stone-700 mt-1.5 leading-relaxed")
-        ui.label(f"🚶 {lodging.get('distance_to_dining', '')}").classes("text-xs text-stone-500 mt-1")
-
-        # Proactive Renovation / Noise Warning
-        renovation_txt = lodging.get("renovation_advisory")
-        if renovation_txt:
-            with ui.row().classes("w-full bg-amber-50 border border-amber-200 rounded-lg p-2.5 mt-2 items-start gap-2"):
-                ui.icon("construction", size="18px").classes("text-amber-600 mt-0.5")
-                with ui.column().classes("gap-0"):
-                    ui.label("Active Property Notice:").classes("text-xs font-bold text-amber-900")
-                    ui.label(str(renovation_txt)).classes("text-xs text-amber-800 leading-tight")
-
-        # Interactive Venue Detail & Web / Mobile Preview Action
-        with ui.row().classes("w-full justify-end mt-2 pt-2 border-t border-stone-100"):
-            ui.button(
-                "Explore Venue & Live Web Preview",
-                icon="travel_explore",
-                on_click=lambda: _open_venue_modal(lodging),
-            ).props("flat dense color=orange size=sm").classes(
-                "text-orange-600 hover:text-orange-700 font-semibold text-xs"
-            )
-
-
 def _open_venue_modal(venue: dict[str, Any]) -> None:
-    """Opens rich venue detail sheet with official link and embedded mobile browser pane."""
+    """Opens rich venue detail sheet with official link and interactive visitor map & amenities placeholder."""
     name = venue.get("name", "Venue Spotlight")
     website = venue.get("website", "https://www.google.com/travel")
     image_url = venue.get(
@@ -602,6 +752,12 @@ def _open_venue_modal(venue: dict[str, Any]) -> None:
     location = venue.get("location", "Napa Valley / Lake Tahoe")
     rate = venue.get("nightly_rate_usd", 350)
     renovation = venue.get("renovation_advisory")
+    amenities = venue.get(
+        "amenities", ["Heated Pool", "Complimentary Breakfast", "On-site Parking", "Fitness Center", "High-speed WiFi"]
+    )
+
+    encoded_loc = urllib.parse.quote(f"{name} {location}")
+    maps_url = f"https://www.google.com/maps/search/?api=1&query={encoded_loc}"
 
     with (
         ui.dialog() as dialog,
@@ -624,7 +780,7 @@ def _open_venue_modal(venue: dict[str, Any]) -> None:
                     )
 
         # Body details
-        with ui.column().classes("p-5 gap-3 w-full"):
+        with ui.column().classes("p-5 gap-3.5 w-full"):
             with ui.row().classes("items-center justify-between w-full"):
                 with ui.row().classes("gap-2 items-center"):
                     ui.badge(str(setting).replace("_", " ").title(), color="orange-100").classes(
@@ -644,28 +800,40 @@ def _open_venue_modal(venue: dict[str, Any]) -> None:
                         ui.label("Active Property Notice:").classes("text-xs font-bold text-amber-900")
                         ui.label(renovation).classes("text-xs text-amber-800")
 
-            # Actions & Live Mobile View Toggle
-            with ui.row().classes("w-full items-center justify-between pt-3 border-t border-stone-200"):
-                # External Browser Tab Button
+            # 1. Visitor Location Map Card Placeholder
+            with ui.card().classes("w-full bg-stone-50 border border-stone-200 rounded-2xl p-4 flex flex-col gap-2"):
+                with ui.row().classes("items-center justify-between w-full"):
+                    with ui.row().classes("items-center gap-2"):
+                        ui.icon("map", size="20px").classes("text-orange-500")
+                        ui.label("Visitor Map & Terrain Navigation").classes("text-xs font-bold text-stone-800")
+                    ui.button(
+                        "Open in Google Maps",
+                        icon="place",
+                        on_click=lambda: ui.navigate.to(maps_url, new_tab=True),
+                    ).props("flat dense color=orange size=xs").classes("text-xs font-bold text-orange-600")
+
+                ui.label(f"📍 Address / Region: {location}").classes("text-xs text-stone-600")
+                ui.label(
+                    "Central terrain routing available. Walking distance to local vineyards and village bistros."
+                ).classes("text-xs text-stone-500 italic")
+
+            # 2. Comprehensive Amenities & Highlights Grid
+            ui.label("Property Amenities & Features:").classes("text-xs font-bold text-stone-800 mt-1")
+            with ui.row().classes("w-full gap-2 flex-wrap"):
+                for amen in amenities:
+                    with ui.row().classes(
+                        "items-center gap-1.5 bg-orange-50/70 border border-orange-200 px-3 py-1.5 rounded-lg"
+                    ):
+                        ui.icon("check", size="14px").classes("text-orange-600")
+                        ui.label(amen).classes("text-xs font-semibold text-stone-800")
+
+            # External Official Link Action Button
+            with ui.row().classes("w-full items-center justify-end pt-3 border-t border-stone-200"):
                 ui.button(
-                    "Open in External Window",
+                    "Visit Official Website (External)",
                     icon="launch",
                     on_click=lambda: ui.navigate.to(website, new_tab=True),
-                ).props("outline color=orange size=sm").classes("rounded-xl text-xs font-bold")
-
-                # Mobile In-App Browser Expansion
-                with ui.expansion("Preview in Mobile Pane", icon="smartphone").classes(
-                    "w-full mt-3 bg-stone-50 border border-stone-200 rounded-xl text-stone-800 font-bold text-xs"
-                ):
-                    with ui.column().classes("w-full items-center p-3"):
-                        ui.label("📱 Live Mobile Browser View:").classes("text-xs font-semibold text-stone-600 mb-2")
-                        # Embedded interactive phone frame with live website
-                        with ui.card().classes(
-                            "w-[340px] h-[480px] rounded-[36px] p-2.5 border-4 border-stone-800 bg-stone-900 shadow-2xl flex flex-col"
-                        ):
-                            ui.html(
-                                f'<iframe src="{website}" class="w-full h-full rounded-[24px] bg-white border-0"></iframe>'
-                            ).classes("w-full h-full")
+                ).props("color=primary size=sm").classes("rounded-xl text-xs font-bold px-4 py-1.5")
 
     dialog.open()
 
@@ -692,9 +860,11 @@ def _render_transit_card(transit: dict[str, Any]) -> None:
 
 
 def _render_days_accordion(days: list[dict[str, Any]]) -> None:
-    """Helper to render day-by-day collapsible schedule with timeline styling (Open by default)."""
-    with ui.row().classes("items-center justify-between w-full mb-2"):
-        ui.label("📅 Tailored Itinerary Timeline").classes("text-sm font-bold text-stone-800")
+    """Helper to render day-by-day schedule with timeline styling (Open by default, never disappears)."""
+    with ui.row().classes("items-center justify-between w-full mb-2 mt-2"):
+        with ui.row().classes("items-center gap-2"):
+            ui.icon("calendar_today", size="20px").classes("text-orange-500")
+            ui.label("Tailored Daily Itinerary Timeline").classes("text-sm font-bold text-stone-800")
         ui.label("All days displayed below").classes("text-xs text-stone-400 font-medium")
 
     for day in days:
@@ -702,15 +872,15 @@ def _render_days_accordion(days: list[dict[str, Any]]) -> None:
         # Value=True keeps all days visible and open by default so information never disappears
         with ui.expansion(
             f"Day {day_num}: {day.get('title', '')}",
-            icon="calendar_today",
+            icon="event_note",
             value=True,
         ).classes(
             "w-full max-w-full bg-white mb-3 shadow-sm border border-stone-200 rounded-xl text-stone-900 font-bold text-sm"
         ):
-            with ui.column().classes("w-full py-2 px-3 gap-1.5 border-t border-stone-100"):
+            with ui.column().classes("w-full py-2.5 px-4 gap-2 border-t border-stone-100"):
                 for event in day.get("events", []):
-                    with ui.row().classes("items-start gap-2 py-0.5 no-wrap"):
-                        ui.icon("schedule", size="16px").classes("text-orange-500 mt-0.5 flex-shrink-0")
+                    with ui.row().classes("items-start gap-2.5 py-0.5 no-wrap"):
+                        ui.icon("schedule", size="18px").classes("text-orange-500 mt-0.5 flex-shrink-0")
                         ui.label(f"{event}").classes("text-xs text-stone-700 font-normal leading-relaxed")
 
 
